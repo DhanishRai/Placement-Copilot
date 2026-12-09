@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
+import { Mascot } from '../mascots/Mascot'
 import { Button, Heading } from '../ui/Primitives'
 import '../../styles/closing.css'
 
@@ -72,7 +73,7 @@ export function FinalCTA() {
 
 export function CareerFooter() {
   return <footer className="career-footer"><div className="footer-inner">
-    <img className="footer-peek" src="/assets/mascots/footer.svg" width="380" height="205" alt="The graduate peeks over the footer edge."/>
+    <Mascot className="footer-peek" pose="footer"/>
     <div className="footer-columns"><div>
       <a className="career-brand" href="#home"><img src="/assets/doodles/mark.svg" alt="" width="41" height="41"/>Career Co-Pilot</a>
       <p>Personalized career preparation, from your first resume to a learning plan for your target role.</p>

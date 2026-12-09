@@ -4,7 +4,7 @@
 }
 .direction-story { text-align: center; padding: var(--story-gap) .45rem; }
 .direction-art { width: fit-content; position: relative; margin: 0 auto 1.35rem; }
-.direction-art img { display: block; width: clamp(8rem, 14vw, 13rem); height: auto; transform: rotate(-4deg); }
+.puzzled-mascot { display: block; width: clamp(8rem, 14vw, 13rem); height: auto; transform: rotate(-4deg); }
 .direction-books { position: absolute; width: 2.8rem; bottom: 3%; left: -36%; transform: rotate(-14deg); }
 .direction-story .display, .platform-story .display, .feature-poster .display {
   line-height: 1.07; letter-spacing: -.025em; text-wrap: balance;
@@ -29,15 +29,14 @@
 .poster-analyzing .poster-stage::before { width: 58%; height: 65%; background: var(--color-lavender); transform: rotate(-9deg); box-shadow: 4px 4px var(--color-ink); }
 .poster-market .poster-stage::before { width: 67%; height: 70%; background: var(--color-white) url('/assets/illustrations/grid.svg'); border-radius: 50%; }
 .poster-roadmap .poster-stage::before { width: 73%; height: 47%; border-style: dashed; border-radius: 50%; transform: rotate(-19deg); }
-.poster-stage img { height: 100%; width: 100%; min-height: 0; object-fit: contain; }
+.poster-stage > svg { height: 100%; width: 100%; min-height: 0; }
 .poster-copy { padding: 0 clamp(1.1rem,2vw,2.25rem) clamp(1.5rem,2.35vw,2.6rem); }
 .poster-copy .display { font-size: clamp(2rem,3.3vw,3.6rem); }
 .poster-copy p { margin-top: .8rem; max-width: 36ch; line-height: 1.5; font-size: clamp(1rem,1.2vw,1.2rem); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .feature-poster, .poster-stage img { transition: transform var(--motion-press) ease-out; }
-  .feature-poster:hover { transform: translateY(-3px); }
-  .feature-poster:hover img { transform: rotate(-2deg); }
-  .poster-market:hover img { transform: rotate(2deg); }
+  .poster-stage > svg { transition: transform var(--motion-press) ease-out; }
+  .feature-poster:hover .poster-stage > svg { transform: translateY(-3px) rotate(-2deg); }
+  .poster-market:hover .poster-stage > svg { transform: translateY(-3px) rotate(2deg); }
 }
 @media (max-width: 52rem) {
   .core-features { grid-template-columns: 1fr; }

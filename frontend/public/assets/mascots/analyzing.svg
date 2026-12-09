@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="84 40 366 325" role="img" aria-label="The graduate inspects a resume with a magnifying glass." fill="#fff" stroke="#19151b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
 <title>The graduate inspects a resume with a magnifying glass.</title>
 <svg x="84" y="40" width="366" height="325" viewBox="84 40 366 325" overflow="hidden">
+<g data-part="body">
 <g data-part="left-leg">
 <path d="M229 250Q216 279 201 317" fill="none" stroke-width="17" stroke-linecap="round">
 </path>
@@ -38,6 +39,7 @@
 </g>
 </g>
 <g data-part="head" transform="translate(246 188) rotate(-7)">
+<g data-part="face-rig">
 <g fill="#fff">
 <path d="M-76-8q-15-17-29-4-15 18 3 30 13 9 30-1m155-24q19-17 30-1 10 19-8 29-15 8-28-5">
 </path>
@@ -83,6 +85,7 @@
 </path>
 <path fill="none" stroke-width="2" d="m83-57-3 9">
 </path>
+</g>
 </g>
 </g>
 </g>
@@ -176,11 +179,14 @@
 </g>
 </g>
 </g>
+</g>
 <g data-part="doodles">
+<g>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#19151b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" x="102" y="124" width="30" height="30">
 <path fill="#fff" d="M31 4q2 19 10 22 6 4 18 5-19 5-23 14-3 7-5 15-1-18-11-24Q13 32 4 31q17-3 22-12Z">
 </path>
 </svg>
+</g>
 </g>
 </svg>
 </svg>

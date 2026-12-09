@@ -16,6 +16,7 @@
 .faq-item button { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 1rem; padding: 1.1rem .4rem; width: 100%; font-size: clamp(1rem,1.4vw,1.25rem); font-weight: 750; cursor: pointer; }
 .faq-item button svg { flex: none; border: 1px solid; background: white; }
 .faq-item[data-expanded=true] button svg { transform: rotate(45deg); background: var(--color-lime); }
+@media (prefers-reduced-motion: no-preference) { .faq-item button svg { transition: transform .24s ease-out; } }
 .faq-answer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .24s ease-out; }
 .faq-answer > div { overflow: hidden; min-height: 0; }
 .faq-answer p { padding: 0 2rem 1.2rem .4rem; max-width: 65ch; line-height: 1.55; }

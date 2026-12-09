@@ -88,12 +88,14 @@ export function Mascot({ pose = 'hero', ref, title, ...props }) {
     <title>{label}</title>
     <svg x={x} y={y} width={width} height={height} viewBox={design.box} overflow="hidden">
     {design.back && <g data-part="accessories">{design.back}</g>}
+    <g data-part="body">
     {design.legs.map((limb,i)=><Leg key={i} side={i ? 'right' : 'left'} {...limb}/>)}
     <Head transform={design.head} pose={pose}/>
     {design.front && <g data-part="accessories">{design.front}</g>}
     {design.arms.map((limb,i)=><Arm key={i} side={i ? 'right' : 'left'} {...limb}
       prop={limb.prop && <g data-part="accessories">{limb.prop}</g>}/>)}
-    <g data-part="doodles">{design.accents.map(([name,x,y,size])=><Doodle key={x} name={name} x={x} y={y} width={size} height={size}/>)}</g>
+    </g>
+    <g data-part="doodles">{design.accents.map(([name,x,y,size])=><g key={x}><Doodle name={name} x={x} y={y} width={size} height={size}/></g>)}</g>
     </svg>
   </svg>
 }

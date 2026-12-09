@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="91 34 340 334" role="img" aria-label="The graduate scratches their head beneath two question marks." fill="#fff" stroke="#19151b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
 <title>The graduate scratches their head beneath two question marks.</title>
 <svg x="91" y="34" width="340" height="334" viewBox="91 34 340 334" overflow="hidden">
+<g data-part="body">
 <g data-part="left-leg">
 <path d="M229 250Q216 279 201 317" fill="none" stroke-width="17" stroke-linecap="round">
 </path>
@@ -38,6 +39,7 @@
 </g>
 </g>
 <g data-part="head" transform="translate(244 190) rotate(6)">
+<g data-part="face-rig">
 <g fill="#fff">
 <path d="M-76-8q-15-17-29-4-15 18 3 30 13 9 30-1m155-24q19-17 30-1 10 19-8 29-15 8-28-5">
 </path>
@@ -79,6 +81,7 @@
 </path>
 <path fill="none" stroke-width="2" d="m83-57-3 9">
 </path>
+</g>
 </g>
 </g>
 </g>
@@ -131,19 +134,24 @@
 </g>
 </g>
 </g>
+</g>
 <g data-part="doodles">
+<g>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#19151b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" x="99" y="67" width="48" height="48">
 <path fill="#9af51b" d="M12 20Q12 6 29 5q20-2 22 13 2 10-11 17-6 3-6 10H22q-2-13 9-19 9-5 5-10-6-5-11 5Z">
 </path>
 <circle fill="#9af51b" cx="28" cy="55" r="6">
 </circle>
 </svg>
+</g>
+<g>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#19151b" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true" x="369" y="82" width="31" height="31">
 <path fill="#9af51b" d="M12 20Q12 6 29 5q20-2 22 13 2 10-11 17-6 3-6 10H22q-2-13 9-19 9-5 5-10-6-5-11 5Z">
 </path>
 <circle fill="#9af51b" cx="28" cy="55" r="6">
 </circle>
 </svg>
+</g>
 </g>
 </svg>
 </svg>

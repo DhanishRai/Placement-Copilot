@@ -43,7 +43,7 @@ export function Chart() {
     <rect x="0" y="0" width="142" height="166" rx="5" fill={paper}/>
     <path fill="none" strokeWidth="2" d="M13 29h116m-116 118h115"/>
     <text x="12" y="20" fontFamily="Arial,sans-serif" fontSize="12" fontWeight="900" fill={ink} stroke="none">EMPLOYMENT</text>
-    <path fill={lime} d="M18 139v-25h20v25Zm36 0V99h20v40Zm36 0V83h20v56Z"/>
+    <g fill={lime} data-part="bars"><path d="M18 139v-25h20v25Z"/><path d="M54 139V99h20v40Z"/><path d="M90 139V83h20v56Z"/></g>
     <path fill="none" d="m18 95 34-25 16 6 46-36m-18 2 19-3-3 20"/>
   </g>
 }

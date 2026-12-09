@@ -20,6 +20,7 @@ function Cap() {
 
 export function Head({ pose = '', transform }) {
   return <g data-part="head" transform={transform}>
+    <g data-part="face-rig">
     <g fill={paper}>
       <path d="M-76-8q-15-17-29-4-15 18 3 30 13 9 30-1m155-24q19-17 30-1 10 19-8 29-15 8-28-5"/>
       <path fill="none" strokeWidth="3" d="M-98 2q8-7 13 2 3 7-4 8m182-9q8-8 12 1 1 7-6 8"/>
@@ -39,6 +40,7 @@ export function Head({ pose = '', transform }) {
           <path fill="none" strokeWidth="2.5" d="m-36 29 6-5"/></>}
     </g>
     <g data-part="accessories"><Cap/></g>
+    </g>
   </g>
 }
 

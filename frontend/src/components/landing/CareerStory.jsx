@@ -1,5 +1,6 @@
 import { Heading } from '../ui/Primitives'
 import { Doodle } from '../mascots/Doodle'
+import { Mascot } from '../mascots/Mascot'
 import { Arm, Head, ink, lime, paper } from '../mascots/Character'
 import { Resume } from '../mascots/Props'
 import '../../styles/story.css'
@@ -8,7 +9,7 @@ export function ProblemStatement() {
   return <section className="direction-story" aria-labelledby="direction-heading">
     <div className="direction-art">
       <Doodle name="books" className="direction-books"/>
-      <img src="/assets/mascots/confused.svg" width="340" height="334" loading="lazy" alt="The graduate scratches their head beneath two question marks."/>
+      <Mascot pose="confused" className="puzzled-mascot"/>
     </div>
     <Heading id="direction-heading">GOT THE DEGREE?<br/>BUT NOT THE <mark>DIRECTION?</mark></Heading>
     <p>Students often struggle to understand which skills employers expect, what they are missing and where to begin their placement preparation.</p>
@@ -55,7 +56,7 @@ export function CoreFeatures() {
   return <section className="core-features" id="features" aria-label="Core features" tabIndex="-1">
     {features.map(({ title, text, pose, alt, width, height }) =>
       <article className={`feature-poster poster-${pose}`} key={pose}>
-        <div className="poster-stage"><img src={`/assets/mascots/${pose}.svg`} loading="lazy" width={width} height={height} alt={alt}/></div>
+        <div className="poster-stage"><Mascot pose={pose} width={width} height={height} title={alt}/></div>
         <div className="poster-copy"><Heading>{title}</Heading><p>{text}</p></div>
       </article>
     )}

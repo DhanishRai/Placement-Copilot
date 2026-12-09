@@ -24,7 +24,7 @@ function SampleReport({ role, reportRef }) {
     <h4>Recommended skills</h4>
     <ul className="skill-tags">{skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
     <h4>Roadmap preview</h4>
-    <ol className="sample-timeline">{skills.map((skill, i) => <li key={skill}><small>{stages[i]}</small><b>{skill}</b></li>)}</ol>
+    <ol className="sample-timeline">{skills.map((skill, i) => <li key={stages[i]}><small>{stages[i]}</small><b>{skill}</b></li>)}</ol>
   </article>
 }
 

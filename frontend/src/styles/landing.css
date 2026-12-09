@@ -12,6 +12,7 @@
 #career-heading { font-size: clamp(3.5rem,6.65vw,7rem); line-height: 1.04; letter-spacing: -.032em; margin: 0; }
 #career-heading span { background: var(--color-ink); color: var(--color-white); display: inline-block; padding: .01em .09em .055em; transform: rotate(-1.7deg); margin: .025em 0 .04em -.04em; }
 #career-heading span::after { content: none; }
+#career-heading b { display: inline-block; font-weight: inherit; }
 .hero-copy p { max-width: 29rem; font-size: clamp(1rem,1.35vw,1.23rem); line-height: 1.5; margin: 1.35rem 0 1.6rem; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; }
 .hero-actions .resume-link { background: var(--color-pink); }

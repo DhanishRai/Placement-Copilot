@@ -7,22 +7,22 @@ import { ProblemStatement, PlatformIntroduction, CoreFeatures } from '../compone
 import HowItWorks from '../components/landing/HowItWorks'
 import ResumePreview from '../components/landing/ResumePreview'
 import { Comparison, CareerFAQ, FinalCTA, CareerFooter } from '../components/landing/ClosingSections'
-import { useEntrance } from '../animations/useEntrance'
+import { useLandingMotion } from '../animations/useLandingMotion'
 import { Mascot } from '../components/mascots/Mascot'
 import '../styles/landing.css'
 import '../styles/preview.css'
 
 export default function LandingPage() {
-  const art = useRef(null)
-  useEntrance(art)
-  return <><main className="career-page" id="home">
+  const page = useRef(null)
+  useLandingMotion(page)
+  return <div ref={page}><main className="career-page" id="home">
     <section className="career-hero" aria-labelledby="career-heading">
       <CareerNav />
       <div className="hero-spread"><div className="hero-copy">
-        <Heading as="h1" id="career-heading">STOP GUESSING.<br/>START BUILDING<br/><span>YOUR CAREER.</span></Heading>
+        <Heading as="h1" id="career-heading"><b>STOP GUESSING.</b><br/><b>START BUILDING</b><br/><span>YOUR CAREER.</span></Heading>
         <p id="about">Discover your strengths, identify in-demand skills and build a personalized roadmap toward your dream career.</p>
         <div className="hero-actions"><Button href="#resume" className="button resume-link"><FileText size={19}/>Analyze My Resume</Button><Button href="#how-it-works" className="button how-link"><CirclePlay size={19}/>See How It Works</Button></div>
-      </div><div ref={art} className="hero-art"><Mascot pose="hero" className="pilot"/></div></div>
+      </div><div className="hero-art"><Mascot pose="hero" className="pilot"/></div></div>
     </section>
     <Highlights/>
     <ProblemStatement/>
@@ -33,5 +33,5 @@ export default function LandingPage() {
     <Comparison/>
     <CareerFAQ/>
     <FinalCTA/>
-  </main><CareerFooter/></>
+  </main><CareerFooter/></div>
 }
