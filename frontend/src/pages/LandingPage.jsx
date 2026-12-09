@@ -3,6 +3,7 @@ import { FileText, CirclePlay } from 'lucide-react'
 import { Button, Heading } from '../components/ui/Primitives'
 import CareerNav from '../components/landing/CareerNav'
 import Highlights from '../components/landing/Highlights'
+import { ProblemStatement, PlatformIntroduction, CoreFeatures } from '../components/landing/CareerStory'
 import { useEntrance } from '../animations/useEntrance'
 import { Mascot } from '../components/mascots/Mascot'
 import '../styles/landing.css'
@@ -20,5 +21,8 @@ export default function LandingPage() {
       </div><div ref={art} className="hero-art"><Mascot pose="hero" className="pilot"/></div></div>
     </section>
     <Highlights/>
+    <ProblemStatement/>
+    <PlatformIntroduction/>
+    <CoreFeatures/>
   </main>
 }

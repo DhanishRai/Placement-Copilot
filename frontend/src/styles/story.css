@@ -1,0 +1,57 @@
+.direction-story, .platform-story, .core-features {
+  --story-gap: clamp(3.25rem, 6.5vw, 6.75rem);
+  scroll-margin-top: 1rem;
+}
+.direction-story { text-align: center; padding: var(--story-gap) .45rem; }
+.direction-art { width: fit-content; position: relative; margin: 0 auto 1.35rem; }
+.direction-art img { display: block; width: clamp(8rem, 14vw, 13rem); height: auto; transform: rotate(-4deg); }
+.direction-books { position: absolute; width: 2.8rem; bottom: 3%; left: -36%; transform: rotate(-14deg); }
+.direction-story .display, .platform-story .display, .feature-poster .display {
+  line-height: 1.07; letter-spacing: -.025em; text-wrap: balance;
+}
+.direction-story .display { font-size: clamp(2.1rem, 6.6vw, 6.8rem); }
+.direction-story mark { display: inline-block; color: var(--color-ink); background: var(--color-yellow); border: var(--rule); box-shadow: 3px 3px var(--color-ink); padding: 0 .07em .045em; transform: rotate(-2deg); }
+.direction-story p, .platform-story p { font-size: clamp(1rem, 1.4vw, 1.28rem); line-height: 1.55; }
+.direction-story p { max-width: 53ch; margin: 1.6rem auto 0; }
+.platform-story { display: grid; grid-template-columns: 46% 1fr; background: var(--color-white); border: var(--rule); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-print); }
+.platform-art { display: grid; place-items: center; background: var(--color-lavender) url('/assets/illustrations/grid.svg'); border-right: var(--rule); padding: clamp(.5rem, 2vw, 2rem); }
+.portfolio-art { display: block; width: 100%; max-width: 32rem; height: auto; }
+.platform-copy { align-self: center; padding: clamp(1.5rem, 4vw, 4.25rem); }
+.platform-copy .display { font-size: clamp(2.65rem, 4.8vw, 5.25rem); }
+.platform-copy p { max-width: 42ch; margin-top: 1.35rem; }
+.core-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(1rem,1.6vw,1.7rem); margin-block: var(--story-gap) 2rem; }
+.feature-poster { display: flex; flex-direction: column; border: var(--rule); border-radius: 7px; box-shadow: var(--shadow-print); overflow: hidden; scroll-margin-top: 1rem; }
+.poster-analyzing { background: var(--color-pink); }
+.poster-market { background: var(--color-yellow); }
+.poster-roadmap { background: var(--color-blue); }
+.poster-stage { display: grid; place-items: center; position: relative; isolation: isolate; height: clamp(13rem, 22vw, 23rem); padding: 1.6rem; }
+.poster-stage::before { content: ''; position: absolute; z-index: -1; border: var(--rule); }
+.poster-analyzing .poster-stage::before { width: 58%; height: 65%; background: var(--color-lavender); transform: rotate(-9deg); box-shadow: 4px 4px var(--color-ink); }
+.poster-market .poster-stage::before { width: 67%; height: 70%; background: var(--color-white) url('/assets/illustrations/grid.svg'); border-radius: 50%; }
+.poster-roadmap .poster-stage::before { width: 73%; height: 47%; border-style: dashed; border-radius: 50%; transform: rotate(-19deg); }
+.poster-stage img { height: 100%; width: 100%; min-height: 0; object-fit: contain; }
+.poster-copy { padding: 0 clamp(1.1rem,2vw,2.25rem) clamp(1.5rem,2.35vw,2.6rem); }
+.poster-copy .display { font-size: clamp(2rem,3.3vw,3.6rem); }
+.poster-copy p { margin-top: .8rem; max-width: 36ch; line-height: 1.5; font-size: clamp(1rem,1.2vw,1.2rem); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .feature-poster, .poster-stage img { transition: transform var(--motion-press) ease-out; }
+  .feature-poster:hover { transform: translateY(-3px); }
+  .feature-poster:hover img { transform: rotate(-2deg); }
+  .poster-market:hover img { transform: rotate(2deg); }
+}
+@media (max-width: 52rem) {
+  .core-features { grid-template-columns: 1fr; }
+  .feature-poster { display: grid; grid-template-columns: 42% 1fr; align-items: center; }
+  .poster-stage { height: 13.5rem; }
+  .poster-copy { padding: 1.5rem; }
+  .poster-copy .display { font-size: clamp(2rem,5vw,3rem); }
+}
+@media (max-width: 39rem) {
+  .platform-story { grid-template-columns: 1fr; }
+  .platform-copy { grid-row: 1; }
+  .platform-art { border-right: 0; border-top: var(--rule); }
+  .portfolio-art { max-width: 20rem; }
+  .feature-poster { display: flex; align-items: stretch; }
+  .poster-stage { height: clamp(13rem,55vw,18rem); }
+  .poster-copy { padding-top: 0; }
+}
