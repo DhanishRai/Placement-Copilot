@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 510">
+<defs>
+  <pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#190c25"/></pattern>
+  <pattern id="keys" width="19" height="13" patternUnits="userSpaceOnUse" patternTransform="skewX(28) rotate(-8)"><rect x="1" y="1" width="15" height="9" rx="1.5" fill="#a995bb" stroke="#190c25" stroke-width="1.5"/></pattern>
+</defs>
+<g stroke="#190c25" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Ink grounding and the open laptop -->
+  <path d="M67 452q188-30 424-23l-56 35-273 22Z" fill="url(#grain)" stroke="none"/>
+  <path d="m126 415-10-157q-1-12 12-14l225-25q12-1 14 11l18 155Z" fill="#9983ad"/>
+  <path d="m121 412-12-156q-1-10 9-12l226-25q12-1 13 10l18 157Z" fill="#e6ddef"/>
+  <path d="m132 394-10-134 223-25 15 135Z" fill="#190c25"/>
+  <path d="m135 385-9-119 212-24 14 122Z" fill="#e83ae9"/>
+  <path d="m137 380 73-124-25 3-50 86Zm45-4 69-127-13 2-69 127Z" fill="#ff91f0" stroke="none"/>
+  <path d="m122 412 251-27 111 47-265 41-94-49Z" fill="#ac97be"/>
+  <path d="m120 409 252-29 113 48-269 40Z" fill="#f1edf8"/>
+  <path d="m151 410 212-23 60 24-218 29Z" fill="url(#keys)" stroke-width="2"/>
+  <path d="m267 437 54-7 22 9-56 8Z" fill="#d3c4e1" stroke-width="2"/>
+  <path d="m217 469 267-40-1 10-265 40-95-50-3-18Z" fill="#b19ac4"/>
+  <!-- Leap: curved ink limbs and two pink high-tops -->
+  <path d="M242 254q-5 44-40 51l-10 15m103-56q41 27 13 60l-6 12" fill="none" stroke-width="17"/>
+  <g transform="rotate(14 184 324)">
+    <path d="m185 302 22 8-12 27-27 8-24-7q-8-7 0-16 7-8 27-7Z" fill="#e83ae9"/>
+    <path d="m142 328 18 6 36-9-1 10q-21 18-49 9-11-4-4-16Z" fill="#fff"/>
+    <path d="m173 315 8 5m-14-1 8 5" fill="none" stroke-width="3"/>
+  </g>
+  <g transform="rotate(-18 302 342)">
+    <path d="m293 322 23 3-1 15q27 0 32 17 4 11-36 10l-28-8Z" fill="#e83ae9"/>
+    <path d="M284 350q26 13 62 6l1 10q-36 12-65-6Z" fill="#fff"/>
+    <path d="m314 340-5 8m13-6-5 8" fill="none" stroke-width="3"/>
+  </g>
+  <!-- Arms and the outstretched cartoon glove -->
+  <path d="M211 220q-62 36-85-10-6-13-4-32m201 29q37 12 51-35l14-18" fill="none" stroke-width="16"/>
+  <g transform="rotate(-16 117 170)" fill="#fff">
+    <path d="M107 182q-20-11-24-26-1-8 6-6l12 10-10-31q-2-9 5-10 6-1 10 12l8 17-5-36q0-9 7-8 6 0 7 11l5 27 3-23q1-9 7-7 7 2 3 28l-3 18q9-16 15-11 6 4-5 21-12 15-22 18Z"/>
+    <path d="m108 179 24-1 1 11-26 1Z" fill="#ded3e8"/>
+    <path d="M111 156q13 0 16 11" fill="none" stroke-width="2.5"/>
+  </g>
+  <!-- Round graduate, inked sunglasses and mortarboard -->
+  <path d="M179 187q-4-66 60-82 72-21 108 39 35 62-11 109-38 37-96 18-55-16-61-84Z" fill="#faf34d"/>
+  <path d="M193 222q30 50 91 40 42-6 62-44-12 48-66 56-62 4-87-52Z" fill="url(#grain)" stroke="none"/>
+  <g transform="rotate(-9 258 175)">
+    <path d="m177 150 25 5q31-8 61 0l11 1q31-6 60 2l20 6-2 9-16-2q-2 33-31 33-26 0-34-29l-9-1q-7 27-30 25-29 0-36-33l-19-6Z" fill="#190c25"/>
+    <path d="m211 164 8 12m1-14 5 8m64-5 9 14m2-14 6 8" stroke="#fff" stroke-width="3.3"/>
+    <path d="M234 212q26 14 55-1-3 29-25 28-20-1-30-27Z" fill="#190c25"/>
+    <path d="M249 230q16-12 29-2-12 14-29 2Z" fill="#e83ae9" stroke="none"/>
+    <path d="m226 210 7-4m57 2 6 4" fill="none" stroke-width="3"/>
+  </g>
+  <path d="m207 95 5 35q28-24 74-15l2-33Z" fill="#8b72a4"/>
+  <path d="m158 90 80-49 93 22-79 54Z" fill="#352440"/>
+  <path d="m164 89 87 22 74-47" fill="none" stroke="#9d87ae" stroke-width="2"/>
+  <path d="m245 79 65 5 4 43" fill="none" stroke-width="6"/>
+  <path d="m245 79 65 5 4 43" fill="none" stroke="#faf34d" stroke-width="2.5"/>
+  <path d="m310 124-3 20 14-2-5-19Z" fill="#faf34d" stroke-width="3"/>
+  <!-- Folded, hand-held resume -->
+  <g transform="rotate(14 414 136)">
+    <path d="M373 71h76l18 18v111h-94Z" fill="#190c25"/>
+    <path d="M369 67h76l18 18v111h-94Z" fill="#fff"/>
+    <path d="M445 67v19h18" fill="#d6c6e1" stroke-width="2.5"/>
+    <text x="380" y="100" font-family="Arial,sans-serif" font-weight="900" font-size="15" stroke="none" fill="#190c25">RESUME</text>
+    <rect x="380" y="110" width="24" height="25" fill="#08a8f4" stroke-width="2"/>
+    <circle cx="392" cy="119" r="4" fill="#190c25" stroke="none"/><path d="M384 132q6-16 16 0" fill="#190c25" stroke="none"/>
+    <path d="M412 115h37m-37 8h24m-24 8h29m-61 15h65m-65 8h51m-51 8h58" stroke-width="2.5"/>
+    <path d="m430 178 5 5 13-16" fill="none" stroke-width="4"/>
+    <path d="M375 147q-12-4-15 5-5 13 6 23 9 9 16 3 6-6-3-11 10-1 8-7-1-4-10-6 7-2 5-6-1-3-7-1Z" fill="#fff" stroke-width="3"/>
+  </g>
+  <!-- Sparse screen-print accents -->
+  <path d="M74 252q2 17 18 20-16 3-19 21-3-17-18-21 16-3 19-20Z" fill="#fff"/>
+  <path d="m449 246 7 16 18-4-10 15 10 13-17-3-8 15-2-18-17-4 16-8Z" fill="#faf34d"/>
+  <path d="m194 60-9-12m0 23-14-4m227 269 16-12m-10 23 14-4" fill="none" stroke-width="3.5"/>
+</g></svg>
