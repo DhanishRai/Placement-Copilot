@@ -4,9 +4,12 @@ import { Button, Heading } from '../components/ui/Primitives'
 import CareerNav from '../components/landing/CareerNav'
 import Highlights from '../components/landing/Highlights'
 import { ProblemStatement, PlatformIntroduction, CoreFeatures } from '../components/landing/CareerStory'
+import HowItWorks from '../components/landing/HowItWorks'
+import ResumePreview from '../components/landing/ResumePreview'
 import { useEntrance } from '../animations/useEntrance'
 import { Mascot } from '../components/mascots/Mascot'
 import '../styles/landing.css'
+import '../styles/preview.css'
 
 export default function LandingPage() {
   const art = useRef(null)
@@ -24,5 +27,7 @@ export default function LandingPage() {
     <ProblemStatement/>
     <PlatformIntroduction/>
     <CoreFeatures/>
+    <HowItWorks/>
+    <ResumePreview/>
   </main>
 }

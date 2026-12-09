@@ -36,7 +36,7 @@ function PortfolioIllustration() {
 }
 
 export function PlatformIntroduction() {
-  return <section className="platform-story" id="how-it-works" aria-labelledby="platform-heading" tabIndex="-1">
+  return <section className="platform-story" aria-labelledby="platform-heading">
     <div className="platform-art"><PortfolioIllustration/></div>
     <div className="platform-copy">
       <Heading id="platform-heading">YOUR RESUME IS<br/>JUST THE BEGINNING.</Heading>
@@ -54,7 +54,7 @@ const features = [
 export function CoreFeatures() {
   return <section className="core-features" id="features" aria-label="Core features" tabIndex="-1">
     {features.map(({ title, text, pose, alt, width, height }) =>
-      <article className={`feature-poster poster-${pose}`} key={pose} id={pose === 'analyzing' ? 'resume' : undefined}>
+      <article className={`feature-poster poster-${pose}`} key={pose}>
         <div className="poster-stage"><img src={`/assets/mascots/${pose}.svg`} loading="lazy" width={width} height={height} alt={alt}/></div>
         <div className="poster-copy"><Heading>{title}</Heading><p>{text}</p></div>
       </article>
