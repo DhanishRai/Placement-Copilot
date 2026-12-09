@@ -6,6 +6,7 @@ import Highlights from '../components/landing/Highlights'
 import { ProblemStatement, PlatformIntroduction, CoreFeatures } from '../components/landing/CareerStory'
 import HowItWorks from '../components/landing/HowItWorks'
 import ResumePreview from '../components/landing/ResumePreview'
+import { Comparison, CareerFAQ, FinalCTA, CareerFooter } from '../components/landing/ClosingSections'
 import { useEntrance } from '../animations/useEntrance'
 import { Mascot } from '../components/mascots/Mascot'
 import '../styles/landing.css'
@@ -14,7 +15,7 @@ import '../styles/preview.css'
 export default function LandingPage() {
   const art = useRef(null)
   useEntrance(art)
-  return <main className="career-page" id="home">
+  return <><main className="career-page" id="home">
     <section className="career-hero" aria-labelledby="career-heading">
       <CareerNav />
       <div className="hero-spread"><div className="hero-copy">
@@ -29,5 +30,8 @@ export default function LandingPage() {
     <CoreFeatures/>
     <HowItWorks/>
     <ResumePreview/>
-  </main>
+    <Comparison/>
+    <CareerFAQ/>
+    <FinalCTA/>
+  </main><CareerFooter/></>
 }
