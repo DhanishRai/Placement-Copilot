@@ -4,7 +4,7 @@
 }
 .direction-story { text-align: center; padding: var(--story-gap) .45rem; }
 .direction-art { width: fit-content; position: relative; margin: 0 auto 1.35rem; }
-.puzzled-mascot { display: block; width: clamp(8rem, 14vw, 13rem); height: auto; transform: rotate(-4deg); }
+.puzzled-mascot { display: block; width: clamp(8rem, 14vw, 13rem); height: auto; }
 .direction-books { position: absolute; width: 2.8rem; bottom: 3%; left: -36%; transform: rotate(-14deg); }
 .direction-story .display, .platform-story .display, .feature-poster .display {
   line-height: 1.07; letter-spacing: -.025em; text-wrap: balance;
@@ -15,7 +15,7 @@
 .direction-story p { max-width: 53ch; margin: 1.6rem auto 0; }
 .platform-story { display: grid; grid-template-columns: 46% 1fr; background: var(--color-white); border: var(--rule); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-print); }
 .platform-art { display: grid; place-items: center; background: var(--color-lavender) url('/assets/illustrations/grid.svg'); border-right: var(--rule); padding: clamp(.5rem, 2vw, 2rem); }
-.portfolio-art { display: block; width: 100%; max-width: 32rem; height: auto; }
+.portfolio-art { display: block; width: 100%; max-width: 32rem; aspect-ratio: 470 / 360; }
 .platform-copy { align-self: center; padding: clamp(1.5rem, 4vw, 4.25rem); }
 .platform-copy .display { font-size: clamp(2.65rem, 4.8vw, 5.25rem); }
 .platform-copy p { max-width: 42ch; margin-top: 1.35rem; }
@@ -27,16 +27,14 @@
 .poster-stage { display: grid; place-items: center; position: relative; isolation: isolate; height: clamp(13rem, 22vw, 23rem); padding: 1.6rem; }
 .poster-stage::before { content: ''; position: absolute; z-index: -1; border: var(--rule); }
 .poster-analyzing .poster-stage::before { width: 58%; height: 65%; background: var(--color-lavender); transform: rotate(-9deg); box-shadow: 4px 4px var(--color-ink); }
-.poster-market .poster-stage::before { width: 67%; height: 70%; background: var(--color-white) url('/assets/illustrations/grid.svg'); border-radius: 50%; }
 .poster-roadmap .poster-stage::before { width: 73%; height: 47%; border-style: dashed; border-radius: 50%; transform: rotate(-19deg); }
-.poster-stage > svg { height: 100%; width: 100%; min-height: 0; }
+.poster-stage > img { height: 100%; width: 100%; min-height: 0; object-fit: contain; }
 .poster-copy { padding: 0 clamp(1.1rem,2vw,2.25rem) clamp(1.5rem,2.35vw,2.6rem); }
 .poster-copy .display { font-size: clamp(2rem,3.3vw,3.6rem); }
 .poster-copy p { margin-top: .8rem; max-width: 36ch; line-height: 1.5; font-size: clamp(1rem,1.2vw,1.2rem); }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .poster-stage > svg { transition: transform var(--motion-press) ease-out; }
-  .feature-poster:hover .poster-stage > svg { transform: translateY(-3px) rotate(-2deg); }
-  .poster-market:hover .poster-stage > svg { transform: translateY(-3px) rotate(2deg); }
+  .poster-stage > img { transition: transform var(--motion-press) ease-out; }
+  .feature-poster:hover .poster-stage > img { transform: translateY(-3px); }
 }
 @media (max-width: 52rem) {
   .core-features { grid-template-columns: 1fr; }
@@ -54,3 +52,6 @@
   .poster-stage { height: clamp(13rem,55vw,18rem); }
   .poster-copy { padding-top: 0; }
 }
+
+/* No market-chart pose exists in the supplied sheet. */
+.poster-market .poster-copy { margin-block: auto; grid-column: 1 / -1; padding-block: var(--inset); }

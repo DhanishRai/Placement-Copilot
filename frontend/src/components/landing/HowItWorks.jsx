@@ -14,7 +14,7 @@ export default function HowItWorks() {
     <div className="process-intro">
       <Heading id="process-title">YOUR NEXT JOB.<br/>FOUR SIMPLE STEPS.</Heading>
       <p>Start with your resume. Follow four agents from the skills you already have to a learning plan for the role you want.</p>
-      <Button href="#resume">Get Started</Button>
+      <Button to="/login">Get Started</Button>
     </div>
     <ol className="process-list">
       {steps.map(({title, agent, color, art}, index) => <li key={title} style={{'--step-color': 'var(--color-'+color+')'}}>

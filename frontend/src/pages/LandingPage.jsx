@@ -21,7 +21,7 @@ export default function LandingPage() {
       <div className="hero-spread"><div className="hero-copy">
         <Heading as="h1" id="career-heading"><b>STOP GUESSING.</b><br/><b>START BUILDING</b><br/><span>YOUR CAREER.</span></Heading>
         <p id="about">Discover your strengths, identify in-demand skills and build a personalized roadmap toward your dream career.</p>
-        <div className="hero-actions"><Button href="#resume" className="button resume-link"><FileText size={19}/>Analyze My Resume</Button><Button href="#how-it-works" className="button how-link"><CirclePlay size={19}/>See How It Works</Button></div>
+        <div className="hero-actions"><Button to="/login" className="button resume-link"><FileText size={19}/>Analyze My Resume</Button><Button href="#how-it-works" className="button how-link"><CirclePlay size={19}/>See How It Works</Button></div>
       </div><HeroMascot/></div>
     </section>
     <Highlights/>

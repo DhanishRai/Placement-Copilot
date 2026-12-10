@@ -27,7 +27,7 @@ export default function CareerNav() {
       {[['Home','home'],['Features','features'],['How It Works','how-it-works'],['About','about']].map(([label,id]) =>
         <a key={id} href={'#'+id} onClick={() => setOpen(false)}>{label}</a>)}
     </div>
-    <Button href="#resume" className="button nav-start" onClick={() => setOpen(false)}>Get Started</Button>
+    <Button to="/login" className="button nav-start" onClick={() => setOpen(false)}>Get Started</Button>
     <button ref={toggle} className="menu-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-controls="career-links" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
   </nav>
 }
