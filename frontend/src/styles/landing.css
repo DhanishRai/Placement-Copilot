@@ -17,7 +17,13 @@
 .hero-actions { display: flex; flex-wrap: wrap; gap: .85rem; }
 .hero-actions .resume-link { background: var(--color-pink); }
 .hero-actions .how-link { background: white; }
-.hero-art .pilot { width: 100%; max-width: none; }
+.hero-art { position: relative; width: 100%; min-width: 0; aspect-ratio: 468 / 429; }
+.hero-mascot-media { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+canvas.hero-mascot-media { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  canvas.hero-mascot-media[data-playing] { visibility: visible; }
+  canvas.hero-mascot-media[data-playing] + img { opacity: 0; }
+}
 .career-highlights { background: white; border: var(--rule); border-radius: 7px; margin-top: clamp(1.1rem,2vw,2rem); box-shadow: 3px 3px var(--color-ink); }
 .career-highlights ul { display: grid; grid-template-columns: repeat(3,1fr); padding: 1.2rem .5rem; }
 .career-highlights li { display: flex; justify-content: center; align-items: center; gap: .8rem; font-weight: 800; font-size: clamp(.95rem,1.45vw,1.35rem); letter-spacing: -.03em; padding: .3rem .65rem; }

@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { heroPose, inspectPose, marketPose, peekPose, portfolioPose, puzzledPose, walkPose } from './mascotMotion'
+import { inspectPose, marketPose, peekPose, portfolioPose, puzzledPose, walkPose } from './mascotMotion'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -32,7 +32,6 @@ export function useLandingMotion(ref) {
       entrance(find('.hero-copy'))
         .from(all('#career-heading > :not(br)'), { opacity: 0, y: 18, stagger: .085 })
         .from(find('.hero-actions'), { opacity: 0, y: 9 }, .28)
-      perform('.hero-art .pilot', heroPose)
 
       entrance(find('#direction-heading')).from(find('#direction-heading'), { opacity: 0, y: 18 })
       entrance(find('.puzzled-mascot')).from(all('.puzzled-mascot [data-part="doodles"] > g'), { y: 6, opacity: 0, stagger: .17 })

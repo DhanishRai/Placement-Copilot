@@ -8,7 +8,7 @@ import HowItWorks from '../components/landing/HowItWorks'
 import ResumePreview from '../components/landing/ResumePreview'
 import { Comparison, CareerFAQ, FinalCTA, CareerFooter } from '../components/landing/ClosingSections'
 import { useLandingMotion } from '../animations/useLandingMotion'
-import { Mascot } from '../components/mascots/Mascot'
+import HeroMascot from '../components/mascots/HeroMascot'
 import '../styles/landing.css'
 import '../styles/preview.css'
 
@@ -22,7 +22,7 @@ export default function LandingPage() {
         <Heading as="h1" id="career-heading"><b>STOP GUESSING.</b><br/><b>START BUILDING</b><br/><span>YOUR CAREER.</span></Heading>
         <p id="about">Discover your strengths, identify in-demand skills and build a personalized roadmap toward your dream career.</p>
         <div className="hero-actions"><Button href="#resume" className="button resume-link"><FileText size={19}/>Analyze My Resume</Button><Button href="#how-it-works" className="button how-link"><CirclePlay size={19}/>See How It Works</Button></div>
-      </div><div className="hero-art"><Mascot pose="hero" className="pilot"/></div></div>
+      </div><HeroMascot/></div>
     </section>
     <Highlights/>
     <ProblemStatement/>
