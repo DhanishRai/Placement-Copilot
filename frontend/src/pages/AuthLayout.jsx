@@ -8,7 +8,7 @@ export default function AuthLayout() {
       <Link to="/" className="career-brand auth-brand"><img src="/assets/doodles/mark.svg" alt="" width="40" height="40"/>Career Co-Pilot</Link>
       <div className="auth-poster-copy"><h2 className="display">YOUR FUTURE<br/><span>STARTS HERE.</span></h2>
         <p>One step closer to your dream career.</p></div>
-      <img className="auth-mascot object-contain" src="/assets/mascots/originals/waving.png" alt="The graduate in sunglasses waves hello." width="467" height="492"/>
+      <img className="auth-mascot" src="/assets/mascots/hero.svg" alt="The graduate in sunglasses leaps from a laptop with a resume." width="468" height="429"/>
     </aside>
     <div className="auth-panel">
       <Link to="/" className="auth-home"><ArrowLeft size={16} aria-hidden="true"/> Back to Home</Link>
