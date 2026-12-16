@@ -4,6 +4,9 @@ async function unavailable() {
 }
 
 export const authService = {
+  // The backend adapter must return a server-verified user, or null for a guest.
+  async getCurrentUser() { return null },
+  logout: unavailable,
   login: unavailable,       // { email, password, remember }
   signup: unavailable,      // { fullName, email, password }
   resetPassword: unavailable, // { email }

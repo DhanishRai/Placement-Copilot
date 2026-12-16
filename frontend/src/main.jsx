@@ -9,6 +9,10 @@ import LandingPage from './pages/LandingPage'
 import AuthLayout from './pages/AuthLayout'
 import AuthForm from './components/auth/AuthForm'
 
+import { AuthProvider } from './auth/AuthProvider'
+import { AuthBoundary } from './auth/AuthBoundary'
+import DashboardPage, { DashboardPreview } from './pages/DashboardPage'
+
 function LoginRoute() {
   const [params] = useSearchParams()
   const mode = params.get('reset') === '1' ? 'reset' : 'login'
@@ -19,18 +23,24 @@ function AppRoutes() {
   const { pathname, search } = useLocation()
   useLayoutEffect(() => {
     if (!window.location.hash) window.scrollTo(0, 0)
-    const name = pathname === '/login' ? 'Login' : pathname === '/signup' ? 'Sign Up' : ''
+    const name = pathname === '/login' ? 'Login' : pathname === '/signup' ? 'Sign Up' : pathname.startsWith('/dashboard') ? 'Dashboard' : ''
     document.title = name ? name + ' | Career Co-Pilot' : 'AI Placement & Career Co-Pilot'
   }, [pathname, search])
   return <Routes>
     <Route path="/" element={<LandingPage/>}/>
     <Route path="/foundation" element={<FoundationPage/>}/>
-    <Route element={<AuthLayout/>}>
-      <Route path="/login" element={<LoginRoute/>}/>
-      <Route path="/signup" element={<AuthForm key="signup" mode="signup"/>}/>
+    <Route element={<AuthBoundary guestOnly/>}>
+      <Route element={<AuthLayout/>}>
+        <Route path="/login" element={<LoginRoute/>}/>
+        <Route path="/signup" element={<AuthForm key="signup" mode="signup"/>}/>
+      </Route>
     </Route>
+    <Route element={<AuthBoundary/>}>
+      <Route path="/dashboard" element={<DashboardPage/>}/>
+    </Route>
+    {import.meta.env.DEV && <Route path="/dashboard/preview" element={<DashboardPreview/>}/>}
     <Route path="*" element={<LandingPage/>}/>
   </Routes>
 }
 
-createRoot(document.getElementById('root')).render(<StrictMode><BrowserRouter><AppRoutes/></BrowserRouter></StrictMode>)
+createRoot(document.getElementById('root')).render(<StrictMode><BrowserRouter><AuthProvider><AppRoutes/></AuthProvider></BrowserRouter></StrictMode>)

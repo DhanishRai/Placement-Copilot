@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AuthInput, PasswordInput } from './AuthFields'
+import { useAuth } from '../../auth/AuthProvider'
 import { authService } from '../../services/auth'
 import { PixelButton } from '../ui/PixelControls'
 
@@ -23,6 +24,7 @@ function validate(values, mode) {
 }
 
 export default function AuthForm({ mode }) {
+  const { login, signup: createAccount } = useAuth()
   const signup = mode === 'signup'
   const reset = mode === 'reset'
   const [values, setValues] = useState({ fullName: '', email: '', password: '', confirm: '', remember: false })
@@ -50,8 +52,8 @@ export default function AuthForm({ mode }) {
     const email = values.email.trim()
     try {
       if (reset) await authService.resetPassword({ email })
-      else if (signup) await authService.signup({ fullName: values.fullName.trim(), email, password: values.password })
-      else await authService.login({ email, password: values.password, remember: values.remember })
+      else if (signup) await createAccount({ fullName: values.fullName.trim(), email, password: values.password })
+      else await login({ email, password: values.password, remember: values.remember })
     } catch (error) {
       setStatus(error.message)
     } finally {
