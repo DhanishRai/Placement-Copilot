@@ -1,6 +1,6 @@
 # Placement Copilot Backend
 
-FastAPI backend for **AI Placement & Career Co-Pilot: A Multi-Agent System for Personalized Career Readiness** (Phase 1: Foundation + Phase 2: Database & Secure Authentication).
+FastAPI backend for **AI Placement & Career Co-Pilot: A Multi-Agent System for Personalized Career Readiness** (Phase 1: Foundation + Phase 2: Database & Secure Authentication + Phase 3: Resume Processing & Profiler Agent).
 
 ## 1. Virtual Environment Setup
 

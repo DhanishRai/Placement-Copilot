@@ -46,6 +46,16 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = Field(default=60, ge=1)
     remember_token_expire_days: int = Field(default=7, ge=1)
 
+    # Resume Processing (Phase 3)
+    max_resume_size_mb: int = Field(default=10, ge=1, le=50)
+
+    # LLM / Gemini Provider (Phase 3)
+    llm_provider: str = "gemini"
+    gemini_api_key: str = Field(default="", repr=False)
+    gemini_model: str = "gemini-2.5-flash"
+    llm_timeout_seconds: float = Field(default=30.0, gt=0.0, le=120.0)
+    llm_max_retries: int = Field(default=2, ge=0, le=5)
+
     # Documentation
     docs_url: str | None = "/docs"
     redoc_url: str | None = "/redoc"
