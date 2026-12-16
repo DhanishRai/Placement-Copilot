@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthProvider'
 import Sidebar from './Sidebar'
@@ -41,7 +41,7 @@ export default function DashboardLayout({ preview = false }) {
       session={session} openSidebar={() => drawer.current.showModal()} />
       <main className="ds-content">
         {error && <p role="alert">{error}</p>}
-        <Outlet context={{ base }} />
+        <Outlet context={{ base, preview }} />
       </main>
     </div>
   </div>
