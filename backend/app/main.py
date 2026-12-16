@@ -1,11 +1,16 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import OperationalError, TimeoutError as DatabaseTimeout
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .api.auth import router as auth_router
+from .auth.limits import LoginLimiter
+from .auth.security import AuthConfigurationError
 from .api.health import router
-from .config import frontend_origins
+from .config import DatabaseConfigurationError, frontend_origins
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -13,6 +18,20 @@ logger = logging.getLogger("uvicorn.error")
 def create_app() -> FastAPI:
     app = FastAPI(title="Career Co-Pilot API")
     app.include_router(router)
+    app.include_router(auth_router)
+    app.state.login_limiter = LoginLimiter()
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request, exc):
+        # FastAPI's default errors can echo input, including the entire JSON body.
+        return JSONResponse({"detail": "Invalid request data"}, status_code=422)
+
+    async def unavailable(request, exc):
+        logger.error("Authentication service unavailable")
+        return JSONResponse({"detail": "Service temporarily unavailable"}, status_code=503)
+
+    for error in (DatabaseConfigurationError, OperationalError, DatabaseTimeout, AuthConfigurationError):
+        app.add_exception_handler(error, unavailable)
 
     @app.middleware("http")
     async def log_request(request: Request, call_next):
@@ -24,7 +43,8 @@ def create_app() -> FastAPI:
         logger.info("API response %d", response.status_code)
         return response
 
-    app.add_middleware(CORSMiddleware, allow_origins=frontend_origins(), allow_methods=["GET"])
+    app.add_middleware(CORSMiddleware, allow_origins=frontend_origins(), allow_methods=["GET", "POST"],
+                       allow_headers=["Authorization", "Content-Type"])
     return app
 
 

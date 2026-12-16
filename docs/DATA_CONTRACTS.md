@@ -99,3 +99,18 @@ Agree synchronous vs queued execution and response schemas before frontend integ
 
 ## Approval checklist
 Members 1–3 confirm actual module paths, schema names/types, score formula, missing-data semantics, provider, auth/session strategy and API response shapes. Add version and tests after approval.
+## Approved Phase 6C authentication contract (Member 1)
+
+The approved backend uses JSON, Argon2id password hashes and HS256 bearer access tokens. Each public user contains exactly `id` (UUID string), `full_name` (string), `email` (normalized string) and `is_active` (boolean).
+
+| Request | Success |
+|---|---|
+| POST /api/auth/signup with full_name, email, password | 201, public user. The client proceeds to login. |
+| POST /api/auth/login with email, password | 200, access_token (string), token_type ("bearer"), expires_in (integer seconds). |
+| GET /api/auth/me with Authorization: Bearer <token> | 200, public user after checking the current database account. |
+
+Signup accepts a trimmed, nonblank name up to 200 characters, a valid email normalized using the user model convention and an 8–128 character password. Passwords retain whitespace and are never truncated. Confirmation stays in the React form. Submit only the documented fields. HTTP errors have a safe `detail` string: 422 invalid request, 409 duplicate signup, 401 invalid credentials, 429 login limit, 503 unavailable database or auth configuration, 500 unexpected failure.
+
+JWTs include the user UUID as sub, iat and exp. The backend requires a private base64url-encoded random key of at least 32 decoded bytes; token validity defaults to 15 minutes (configurable from 1 to 60). Phase 6D should send the token in the Authorization header, retain it in memory and clear it on logout or 401. Refreshing the page or reaching expiry requires another login. Client logout does not revoke another copy of an issued token; /me checks account existence and active status on every request. Persistent remember-me and refresh tokens are outside this contract. The earlier logout API entry remains a proposal only.
+
+Login accepts ten submissions per network peer per fixed minute per process, including successful attempts. The limiter tracks up to 4096 peers and rejects excess attempts with Retry-After. Restarting a worker clears its counters; multiple workers have independent limits. Configure trusted proxy handling for the deployment before relying on client IPs.

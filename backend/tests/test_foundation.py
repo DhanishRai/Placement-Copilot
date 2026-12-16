@@ -37,7 +37,7 @@ def test_preflight(app, origin, status):
 
 
 def test_missing_endpoint(app):
-    assert request(app, "POST", "/api/auth/login").status_code == 404
+    assert request(app, "POST", "/api/absent").status_code == 404
 
 
 def test_error_redaction(app, caplog):
