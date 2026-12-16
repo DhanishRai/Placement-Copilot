@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AuthInput, PasswordInput } from './AuthFields'
 import { authService } from '../../services/auth'
-import { Button } from '../ui/Primitives'
+import { PixelButton } from '../ui/PixelControls'
 
 const copy = {
-  login: ['WELCOME BACK.', 'Your next big move is waiting.', 'Log In'],
-  signup: ["LET'S GET YOU STARTED.", 'Build your skills. Find your direction. Own your future.', 'Create Account'],
-  reset: ['RESET PASSWORD.', 'Enter the email address associated with your account.', 'Request reset link'],
+  login: ['Welcome back.', 'Log in to Career Co-Pilot.', 'Log In'],
+  signup: ['Create an account.', 'Enter your details to get started.', 'Create Account'],
+  reset: ['Reset password.', 'Enter the email address associated with your account.', 'Request reset link'],
 }
 
 function validate(values, mode) {
@@ -60,7 +60,7 @@ export default function AuthForm({ mode }) {
   }
   const [title, subtitle, action] = copy[mode]
   return <div className="auth-form-view">
-    <h1 className="auth-title display">{title}</h1><p className="auth-subtitle">{subtitle}</p>
+    <h1 className="auth-title">{title}</h1><p className="auth-subtitle">{subtitle}</p>
     <form noValidate onSubmit={submit}>
       {signup && <AuthInput label="Full name" autoComplete="name" {...field('fullName')}/>}
       <AuthInput label="Email address" type="email" autoComplete="email" {...field('email')}/>
@@ -70,7 +70,7 @@ export default function AuthForm({ mode }) {
         <label><input type="checkbox" checked={values.remember} onChange={e=>setValues({...values, remember:e.target.checked})}/> Remember me</label>
         <Link to="/login?reset=1">Forgot password?</Link>
       </div>}
-      <Button type="submit" disabled={pending} className="button auth-submit">{action}</Button>
+      <PixelButton type="submit" disabled={pending} className="auth-submit">{action}</PixelButton>
       <p className="auth-note" role="status">{status || 'Frontend preview · Authentication is not connected yet.'}</p>
     </form>
     <p className="auth-switch">{reset ? <Link to="/login">Back to Log In</Link> : signup ?

@@ -2,7 +2,7 @@
 @import "./tokens.css";
 @import "./pixel.css";
 
-body:has(.career-page, .auth-page) { --font-sans: var(--font-legacy-body); margin: 0; background: var(--color-lavender); color: var(--color-ink); font-family: var(--font-legacy-body); }
+body:has(.career-page) { --font-sans: var(--font-legacy-body); margin: 0; background: var(--color-lavender); color: var(--color-ink); font-family: var(--font-legacy-body); }
 ::selection { background: var(--color-yellow); color: var(--color-ink); }
 :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 4px; }
 .shell { max-width: 94rem; padding-inline: var(--gutter); margin-inline: auto; }
