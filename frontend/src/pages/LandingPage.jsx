@@ -1,29 +1,20 @@
 import { useRef } from 'react'
-import { FileText, CirclePlay } from 'lucide-react'
-import { Button, Heading } from '../components/ui/Primitives'
-import CareerNav from '../components/landing/CareerNav'
+import CareerIntro from '../components/landing/CareerIntro'
 import Highlights from '../components/landing/Highlights'
 import { ProblemStatement, PlatformIntroduction, CoreFeatures } from '../components/landing/CareerStory'
 import HowItWorks from '../components/landing/HowItWorks'
 import ResumePreview from '../components/landing/ResumePreview'
 import { Comparison, CareerFAQ, FinalCTA, CareerFooter } from '../components/landing/ClosingSections'
 import { useLandingMotion } from '../animations/useLandingMotion'
-import HeroMascot from '../components/mascots/HeroMascot'
 import '../styles/landing.css'
 import '../styles/preview.css'
 
 export default function LandingPage() {
   const page = useRef(null)
   useLandingMotion(page)
-  return <div ref={page}><main className="career-page" id="home">
-    <section className="career-hero" aria-labelledby="career-heading">
-      <CareerNav />
-      <div className="hero-spread"><div className="hero-copy">
-        <Heading as="h1" id="career-heading"><b>STOP GUESSING.</b><br/><b>START BUILDING</b><br/><span>YOUR CAREER.</span></Heading>
-        <p id="about">Discover your strengths, identify in-demand skills and build a personalized roadmap toward your dream career.</p>
-        <div className="hero-actions"><Button to="/login" className="button resume-link"><FileText size={19}/>Analyze My Resume</Button><Button href="#how-it-works" className="button how-link"><CirclePlay size={19}/>See How It Works</Button></div>
-      </div><HeroMascot/></div>
-    </section>
+  return <div ref={page}><main id="home">
+    <CareerIntro />
+    <div className="career-page">
     <Highlights/>
     <ProblemStatement/>
     <PlatformIntroduction/>
@@ -33,5 +24,6 @@ export default function LandingPage() {
     <Comparison/>
     <CareerFAQ/>
     <FinalCTA/>
+    </div>
   </main><CareerFooter/></div>
 }

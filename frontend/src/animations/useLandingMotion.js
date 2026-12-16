@@ -29,10 +29,6 @@ export function useLandingMotion(ref) {
           scrollTrigger: { trigger, start: 'top 96%', once: true },
         })
       }
-      entrance(find('.hero-copy'))
-        .from(all('#career-heading > :not(br)'), { opacity: 0, y: 18, stagger: .085 })
-        .from(find('.hero-actions'), { opacity: 0, y: 9 }, .28)
-
       entrance(find('#direction-heading')).from(find('#direction-heading'), { opacity: 0, y: 18 })
       entrance(find('.puzzled-mascot')).from(all('.puzzled-mascot [data-part="doodles"] > g'), { y: 6, opacity: 0, stagger: .17 })
       perform('.puzzled-mascot', puzzledPose)

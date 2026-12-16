@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { Button } from '../ui/Primitives'
+import { PixelButton } from '../ui/PixelControls'
+import PixelMark from '../ui/PixelMark'
 
 export default function CareerNav() {
   const [open, setOpen] = useState(false)
@@ -19,15 +20,15 @@ export default function CareerNav() {
       document.removeEventListener('keydown', closeEscape)
     }
   }, [open])
-  return <nav ref={nav} className="career-nav" aria-label="Main navigation" onBlur={e => {
+  return <nav ref={nav} className="intro-nav" aria-label="Main navigation" onBlur={e => {
     if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
   }}>
-    <a className="career-brand" href="#home" onClick={() => setOpen(false)}><img src="/assets/doodles/mark.svg" alt="" width="39" height="39"/>Career Co-Pilot</a>
-    <div className="nav-links" id="career-links" data-open={open}>
+    <a className="intro-brand" href="#home" onClick={() => setOpen(false)}><PixelMark />Career Co-Pilot</a>
+    <div className="intro-links" id="career-links" data-open={open}>
       {[['Home','home'],['Features','features'],['How It Works','how-it-works'],['About','about']].map(([label,id]) =>
         <a key={id} href={'#'+id} onClick={() => setOpen(false)}>{label}</a>)}
     </div>
-    <Button to="/login" className="button nav-start" onClick={() => setOpen(false)}>Get Started</Button>
-    <button ref={toggle} className="menu-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-controls="career-links" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
+    <PixelButton to="/login" className="intro-start" onClick={() => setOpen(false)}>Get Started</PixelButton>
+    <button ref={toggle} className="intro-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-controls="career-links" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
   </nav>
 }
