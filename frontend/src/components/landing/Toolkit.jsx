@@ -1,25 +1,36 @@
 import { useState } from 'react'
-import { Palette, Type, MousePointer2 } from 'lucide-react'
-import { Button, Heading, Section } from '../ui/Primitives'
+import { PixelButton, PixelInput } from '../ui/PixelControls'
 
-const panels = [{ name: 'Colors', icon: Palette }, { name: 'Typography', icon: Type }, { name: 'Controls', icon: MousePointer2 }]
-const colors = ['Lime', 'Pink', 'Yellow', 'Blue', 'Lavender', 'Ink', 'White']
+const panels = ['Colors', 'Typography', 'Controls']
+const colors = [
+  ['Ivory White', '--color-ivory'],
+  ['Rich Black', '--color-rich-black'],
+  ['Electric Blue', '--color-electric'],
+  ['Lemon Zest', '--color-lemon'],
+]
 
 export default function Toolkit() {
   const [active, setActive] = useState('Colors')
   const [pressed, setPressed] = useState(false)
-  return <Section id="toolkit" aria-labelledby="toolkit-heading">
-    <div className="tool-head"><Heading id="toolkit-heading">THE TOOLKIT</Heading>
-      <div className="switcher" role="group" aria-label="Choose a specimen">
-        {panels.map(({ name, icon: Icon }) => <button key={name} type="button" aria-pressed={name === active} onClick={() => setActive(name)}><Icon size={16}/>{name}</button>)}
+  return <section className="px-panel px-toolkit" id="toolkit" aria-labelledby="toolkit-heading">
+    <div className="px-toolbar">
+      <h2 className="px-heading" id="toolkit-heading">The toolkit</h2>
+      <div className="px-options" role="group" aria-label="Choose a specimen">
+        {panels.map(name => <PixelButton key={name} variant="secondary" aria-pressed={name === active}
+          onClick={() => setActive(name)}>{name}</PixelButton>)}
       </div>
     </div>
-    {active === 'Colors' && <ul className="swatches">{colors.map(name => {
-      const token = '--color-' + name.toLowerCase()
-      const hex = getComputedStyle(document.documentElement).getPropertyValue(token).trim().toUpperCase()
-      return <li key={name}><div style={{background: `var(${token})`}}/><strong>{name}</strong><code>{hex}</code></li>
-    })}</ul>}
-    {active === 'Typography' && <div className="type-sample"><div><small>ANTON · DISPLAY</small><Heading as="p">YOUR NEXT MOVE</Heading></div><div><small>DM SANS · BODY</small><p>Practice your pitch. Prepare for the interview.</p></div></div>}
-    {active === 'Controls' && <div className="control-sample"><Button aria-pressed={pressed} onClick={() => setPressed(!pressed)}><MousePointer2 size={16}/>{pressed ? 'Selected' : 'Select sample'}</Button><p>Interactive button specimen</p></div>}
-  </Section>
+    {active === 'Colors' && <ul className="px-samples">{colors.map(([name, token]) =>
+      <li key={token}><div className="px-swatch" style={{ backgroundColor: `var(${token})` }} />
+        <strong>{name}</strong><code>{getComputedStyle(document.documentElement).getPropertyValue(token).trim().toUpperCase()}</code>
+      </li>)}</ul>}
+    {active === 'Typography' && <div className="px-samples">
+      <div><p className="px-heading">Epilogue</p><p>Headings and body copy</p></div>
+      <div><p className="px-label">Psygen</p><p>Pixel accents and short labels</p></div>
+    </div>}
+    {active === 'Controls' && <div className="px-controls">
+      <PixelInput label="Target role" placeholder="Data analyst" />
+      <PixelButton aria-pressed={pressed} onClick={() => setPressed(!pressed)}>{pressed ? 'Selected' : 'Select sample'}</PixelButton>
+    </div>}
+  </section>
 }

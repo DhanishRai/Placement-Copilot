@@ -7,7 +7,7 @@
   --color-ink: #190C25;
   --color-white: #FFFFFF;
   --font-display: 'Anton', Impact, sans-serif;
-  --font-sans: 'DM Sans Variable', Arial, sans-serif;
+  --font-legacy-body: 'DM Sans Variable', Arial, sans-serif;
   --spacing: .25rem;
   --breakpoint-compact: 48rem;
   --breakpoint-wide: 72rem;
@@ -19,4 +19,29 @@
   --motion-enter: 640ms;
   --gutter: clamp(1rem, 4vw, 4rem);
   --inset: clamp(1.5rem, 3.8vw, 3.75rem);
+}
+
+@theme static {
+  --color-ivory: #FDFBEE;
+  --color-rich-black: #101010;
+  --color-electric: #0101FF;
+  --color-lemon: #E7EB1B;
+  --font-sans: 'Epilogue', Arial, sans-serif;
+  --font-pixel: 'Psygen', ui-monospace, monospace;
+}
+
+:root {
+  --surface: var(--color-ivory);
+  --text: var(--color-rich-black);
+  --action: var(--color-electric);
+  --accent: var(--color-lemon);
+  --border-thin: 1px solid var(--text);
+  --border-muted: 1px solid rgb(16 16 16 / 22%);
+  --space-2: .5rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --section-space: clamp(3rem, 8vw, 7rem);
+  --page-width: 78rem;
+  --grid-cell: 1.5rem;
 }
