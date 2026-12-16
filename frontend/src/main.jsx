@@ -11,7 +11,13 @@ import AuthForm from './components/auth/AuthForm'
 
 import { AuthProvider } from './auth/AuthProvider'
 import { AuthBoundary } from './auth/AuthBoundary'
-import DashboardPage, { DashboardPreview } from './pages/DashboardPage'
+import DashboardPage from './pages/DashboardPage'
+import DashboardLayout from './components/dashboard/DashboardLayout'
+import { workspacePages } from './components/dashboard/workspacePages'
+
+const dashboardRoutes = workspacePages.map(page => page.path
+  ? <Route key={page.path} path={page.path} element={<DashboardPage page={page} />} />
+  : <Route key="overview" index element={<DashboardPage page={page} />} />)
 
 function LoginRoute() {
   const [params] = useSearchParams()
@@ -36,9 +42,9 @@ function AppRoutes() {
       </Route>
     </Route>
     <Route element={<AuthBoundary/>}>
-      <Route path="/dashboard" element={<DashboardPage/>}/>
+      <Route path="/dashboard" element={<DashboardLayout/>}>{dashboardRoutes}</Route>
     </Route>
-    {import.meta.env.DEV && <Route path="/dashboard/preview" element={<DashboardPreview/>}/>}
+    {import.meta.env.DEV && <Route path="/dashboard/preview" element={<DashboardLayout preview/>}>{dashboardRoutes}</Route>}
     <Route path="*" element={<LandingPage/>}/>
   </Routes>
 }
