@@ -1,0 +1,101 @@
+# Shared data contracts
+Version 0.1 | PROPOSED FOR TEAM APPROVAL, not yet implemented.
+
+Use shared Pydantic models under the agreed schemas directory. Freeze field names and types before implementation. JSON examples/fixtures must be explicitly synthetic. Use snake_case, ISO 8601 UTC timestamps, and null for unknown optional values; empty arrays mean no items extracted, not proof of absence. Validate at every agent boundary. Reject unexpected fields in canonical schemas; version breaking changes. All scores are 0–100 unless specified.
+
+## Common types (proposed)
+Notation: `?` = nullable, `[]` = array. Fields are required unless a default is explicitly stated. Do not add personal contact information unless genuinely required.
+
+```text
+SkillEvidence { name: str, evidence: str?, origin: "explicit" | "inferred" }
+Education { degree: str?, institution: str?, graduation_year: int?, cgpa: float?, cgpa_scale: float? }
+StudentProfile {
+  schema_version: str, education: Education[], technical_skills: SkillEvidence[],
+  soft_skills: SkillEvidence[], projects: str[], certifications: str[],
+  internships: str[], work_experience: str[], warnings: str[]
+}
+JobPosting {
+  source_id: str, source: str, source_url: str?, title: str,
+  company: str?, location: str?, posted_at: str?, description: str
+}
+MarketSkill {
+  name: str, posting_count: int, demand_frequency: float,
+  evidence_posting_ids: str[]
+}
+MarketResearchResult {
+  schema_version: str, target_role: str, location: str?, retrieved_at: str,
+  data_mode: "live" | "cached" | "synthetic", postings: JobPosting[],
+  sample_size: int, skills: MarketSkill[], warnings: str[]
+}
+SkillMatch {
+  market_skill: str, student_skill: str?, status: "matched" | "partial" | "missing",
+  method: "exact" | "semantic" | "none", similarity: float?,
+  priority: "high" | "medium" | "low", rationale: str, evidence_posting_ids: str[]
+}
+SkillGapReport {
+  schema_version: str, target_role: str, matches: SkillMatch[],
+  readiness_score: float?, scoring_method: str, warnings: str[]
+}
+RoadmapWeek {
+  week: int, objectives: str[], skills: str[], exercises: str[],
+  milestones: str[], estimated_hours: float?
+}
+LearningRoadmap {
+  schema_version: str, target_role: str, weeks: RoadmapWeek[], warnings: str[]
+}
+CareerReport {
+  schema_version: str, profile: StudentProfile, market: MarketResearchResult,
+  gap_report: SkillGapReport, roadmap: LearningRoadmap, generated_at: str
+}
+```
+
+## Semantic constraints
+- Market sample_size equals count of deduplicated, relevant analyzed postings. For each skill, demand_frequency = posting_count / sample_size (0–1); count each skill once per posting. Do not divide by zero; return empty skills and warning for zero samples. Evidence IDs must refer to actual postings in the result. Required vs preferred distinction may be added after agreement if supported by evidence.
+- Similarity is the cosine similarity of embeddings (−1 to 1); null when not calculated. Do not treat similarity alone as verified skill equivalence. Member 3 owns alias map and thresholds; record and test them.
+- Proposed scoring baseline: sum of demand weights of matched required skills divided by sum of demand weights of evaluated required skills, times 100. If denominator is zero or data is inadequate, score is null. Define partial-match contribution and eligibility of inferred skills explicitly before implementation; default proposal: no credit for either. Scoring method and warnings accompany the result. No placement probability claims.
+- Roadmap initially targets eight weeks; use learning priorities, prerequisites and available study time. No fabricated resource URLs. Week numbers unique and sequential; milestones measurable.
+- Never display synthetic data as a real student report. Failed agent execution should produce a typed error, not an apparently successful empty report.
+
+## Example synthetic fixture (illustrative subset, not a complete CareerReport)
+```json
+{
+  "schema_version": "0.1",
+  "target_role": "Data Analyst",
+  "location": "India",
+  "retrieved_at": "2026-12-16T00:00:00Z",
+  "data_mode": "synthetic",
+  "postings": [{"source_id":"fixture-1","source":"synthetic fixture","source_url":null,"title":"Example Analyst","company":null,"location":"India","posted_at":null,"description":"Example skill: SQL"}],
+  "sample_size": 1,
+  "skills": [{"name":"SQL","posting_count":1,"demand_frequency":1.0,"evidence_posting_ids":["fixture-1"]}],
+  "warnings": ["Synthetic test data; not a live posting"]
+}
+```
+
+## Proposed Python integration signatures
+```python
+# M2 (agree async/sync conventions before implementation)
+extract_resume(file_bytes: bytes, filename: str) -> str
+profile_resume(resume_text: str) -> StudentProfile
+research_market(target_role: str, location: str | None) -> MarketResearchResult
+# M3
+analyze_gaps(profile: StudentProfile, market: MarketResearchResult) -> SkillGapReport
+build_roadmap(gaps: SkillGapReport, hours_per_week: float | None) -> LearningRoadmap
+run_career_workflow(file_bytes: bytes, filename: str, target_role: str, location: str | None, hours_per_week: float | None) -> CareerReport
+```
+These are interface proposals, not executable code or existing functions. Decide error types, async behavior, and provider dependency injection together.
+
+## Proposed API conventions (Member 1 owns)
+Audit current routes before adopting. Preserve existing route paths; add only approved missing endpoints.
+| Method | Candidate path | Purpose |
+|---|---|---|
+| POST | /api/auth/signup | Register user |
+| POST | /api/auth/login | Authenticate |
+| GET | /api/auth/me | Restore authenticated user |
+| POST | /api/auth/logout | End session |
+| POST | /api/analysis | Submit authorized multipart resume + role/location/time |
+| GET | /api/analysis/{id} | Retrieve owned report or status |
+
+Agree synchronous vs queued execution and response schemas before frontend integration. Suggested error shape: `{ "code": "VALIDATION_ERROR", "message": "Human-readable safe message", "request_id": "..." }`; align with FastAPI validation conventions. Use appropriate HTTP codes (401 unauthenticated, 403 unauthorized, 413 size, 415 type, 422 invalid input, 429 rate limit, 503 provider unavailable). Never include secrets or raw sensitive input in errors. No fake JWTs or dashboard bypass in production.
+
+## Approval checklist
+Members 1–3 confirm actual module paths, schema names/types, score formula, missing-data semantics, provider, auth/session strategy and API response shapes. Add version and tests after approval.
