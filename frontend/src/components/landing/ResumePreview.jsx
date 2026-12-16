@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, FileText } from 'lucide-react'
-import { Button, Heading } from '../ui/Primitives'
+import { PixelButton } from '../ui/PixelControls'
 
 const examples = {
   'Data Analyst': ['SQL', 'Power BI', 'Statistics'],
@@ -41,7 +41,7 @@ export default function ResumePreview() {
     report.current.focus()
   }
   return <section className="resume-preview" id="resume" tabIndex="-1" aria-labelledby="preview-title">
-    <header><Heading id="preview-title">RESUME ANALYSIS PREVIEW.</Heading><p>Try a sample resume and explore a career report for your target role.</p></header>
+    <header><h2 id="preview-title">Try a sample report.</h2><p>Try a sample resume and explore a career report for your target role.</p></header>
     <div className="preview-sheet">
       <form className="preview-form" onSubmit={showReport}>
         <fieldset className="min-w-0"><legend>Resume upload</legend>
@@ -53,7 +53,7 @@ export default function ResumePreview() {
         </fieldset>
         <label className="role-label" htmlFor="target-role">Target career role</label>
         <div className="role-select"><select id="target-role" value={role} onChange={e=>{setRole(e.target.value);setStatus('')}}>{Object.keys(examples).map(name=><option key={name}>{name}</option>)}</select><ChevronDown aria-hidden="true" size={18}/></div>
-        <Button type="submit">Analyze Resume</Button>
+        <PixelButton type="submit">Analyze Resume</PixelButton>
         <p role="status" className="preview-status">{status}</p>
       </form>
       <SampleReport role={reportRole} reportRef={report}/>

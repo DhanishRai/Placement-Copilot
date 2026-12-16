@@ -1,29 +1,7 @@
 import { useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Mascot } from '../mascots/Mascot'
-import { Button, Heading } from '../ui/Primitives'
-import '../../styles/closing.css'
-
-const comparison = [
-  ['Personalized resume analysis', 'Reviews the skills and projects on your resume.', 'Examples and checklists for reviewing your own resume.'],
-  ['Current job-market insights', 'Examines current requirements for your target role.', 'A snapshot of hiring requirements at publication.'],
-  ['Role-specific skill-gap identification', 'Compares your skills with those the role calls for.', 'Role descriptions you compare with your own experience.'],
-  ['Personalized learning roadmap', 'Builds a learning plan around your skill gaps.', 'A fixed study plan you adapt yourself.'],
-  ['Market-driven skill prioritization', 'Prioritizes skills employers seek for your role.', 'A topic sequence set by the author.'],
-]
-
-export function Comparison() {
-  return <section className="career-comparison" aria-labelledby="comparison-title">
-    <Heading id="comparison-title">PREPARE SMARTER.<br/><span>NOT JUST HARDER.</span></Heading>
-    <table>
-      <caption className="sr-only">Planned Career Co-Pilot capabilities compared with static placement preparation guides</caption>
-      <thead><tr><th scope="col">Preparation task</th><th scope="col">Career Co-Pilot <small>Planned</small></th><th scope="col">Static prep guides</th></tr></thead>
-      <tbody>{comparison.map(([task, planned, traditional]) => <tr key={task}>
-        <th scope="row">{task}</th><td>{planned}</td><td>{traditional}</td>
-      </tr>)}</tbody>
-    </table>
-  </section>
-}
+import PixelMark from '../ui/PixelMark'
+import { PixelButton } from '../ui/PixelControls'
 
 const questions = [
   ['How does the resume analyzer work?', 'The planned Profiler Agent will identify skills, education and projects in your resume. The preview uses a built-in example so you can explore a report without uploading a file.'],
@@ -44,8 +22,8 @@ export function CareerFAQ() {
     event.preventDefault()
     buttons.current[targets[event.key]].focus()
   }
-  return <section className="career-faq" id="faq" aria-labelledby="faq-title">
-    <div className="faq-heading"><img src="/assets/doodles/speech.svg" alt="" width="65" height="65"/><Heading id="faq-title">GOT QUESTIONS?</Heading></div>
+  return <section className="editorial-split career-faq" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title">Questions,<br /><em>answered.</em></h2>
     <div className="faq-list">{questions.map(([question, answer], i) => {
       const expanded = open === i
       return <div className="faq-item" data-expanded={expanded} key={question}>
@@ -62,24 +40,17 @@ export function CareerFAQ() {
 }
 
 export function FinalCTA() {
-  return <section className="journey-close" aria-labelledby="journey-title">
-    <div><Heading id="journey-title">YOUR FUTURE<br/>WON'T WAIT.</Heading>
-      <p>Take the first step toward a more focused career preparation journey.</p>
-      <Button to="/login">Start Your Career Journey</Button>
-    </div>
-    <img src="/assets/mascots/celebration.svg" width="403" height="316" loading="lazy" alt="The graduate raises a trophy."/>
+  return <section className="editorial-close px-grid" aria-labelledby="journey-title">
+    <h2 id="journey-title">YOUR FUTURE STARTS<br />WITH A PLAN.</h2>
+    <PixelButton to="/login">Get Started</PixelButton>
   </section>
 }
 
 export function CareerFooter() {
-  return <footer className="career-footer"><div className="footer-inner">
-    <Mascot className="footer-peek" pose="footer"/>
-    <div className="footer-columns"><div>
-      <a className="career-brand" href="#home"><img src="/assets/doodles/mark.svg" alt="" width="41" height="41"/>Career Co-Pilot</a>
-      <p>Personalized career preparation, from your first resume to a learning plan for your target role.</p>
-    </div>
-    <nav aria-label="Footer platform navigation"><h2>Platform</h2><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#platform-heading">About the Project</a></nav>
-    <div><h2>Contact</h2><p>Contact details have yet to be published for this project.</p></div></div>
-    <p className="footer-copyright">© {new Date().getFullYear()} Career Co-Pilot</p>
-  </div></footer>
+  return <footer className="editorial-footer px-shell">
+    <div><a className="intro-brand" href="#home"><PixelMark />Career Co-Pilot</a>
+      <p>A multi-agent career readiness project for students preparing for placements.</p></div>
+    <nav aria-label="Footer navigation"><a href="#home">Home</a><a href="#features">Features</a><a href="#how-it-works">How It Works</a><a href="#platform-heading">About the Project</a></nav>
+    <p>© {new Date().getFullYear()} Career Co-Pilot</p>
+  </footer>
 }

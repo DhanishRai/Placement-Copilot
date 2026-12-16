@@ -1,64 +1,47 @@
-import { Heading } from '../ui/Primitives'
-import { Doodle } from '../mascots/Doodle'
-import { Mascot } from '../mascots/Mascot'
-import { Arm, Head, ink, lime, paper } from '../mascots/Character'
-import { Resume } from '../mascots/Props'
-import '../../styles/story.css'
-
-export function ProblemStatement() {
-  return <section className="direction-story" aria-labelledby="direction-heading">
-    <div className="direction-art">
-      <Doodle name="books" className="direction-books"/>
-      <Mascot pose="confused" className="puzzled-mascot"/>
-    </div>
-    <Heading id="direction-heading">GOT THE DEGREE?<br/>BUT NOT THE <mark>DIRECTION?</mark></Heading>
-    <p>Students often struggle to understand which skills employers expect, what they are missing and where to begin their placement preparation.</p>
-  </section>
-}
-
-function PortfolioIllustration() {
-  return <svg className="portfolio-art" viewBox="0 0 470 360" role="img" aria-label="The graduate holds up a resume from an open career portfolio." fill={paper} stroke={ink} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
-    <g transform="rotate(-4 230 219)">
-      <path fill={ink} d="M67 160v-42q0-9 10-9h84l24 21h173q10 0 10 12v166H67Z"/>
-      <path fill={lime} d="M93 289 83 135l224-9 15 170Z"/>
-      <Head transform="translate(231 183) rotate(-4)"/>
-      <Arm side="left" upper="M153 199q-22 9-37-5" lower="M116 194q-11-11-15-25" hand="translate(101 169) rotate(-20)" prop={<Resume transform="translate(79 137) rotate(-17)"/>}/>
-      <path fill={ink} d="M52 218q-2-9 8-9h97l18 14h199q12 0 10 11l-8 86q-1 8-10 8H83q-10 0-12-9Z"/>
-      <path fill={lime} d="M48 211q-2-9 8-9h96l19 14h199q10 0 9 10l-9 86q-1 8-10 8H78q-9 0-11-9Z"/>
-      <path fill="none" strokeWidth="2" d="m81 303 35 0m5 0h7m216-70h18"/>
-      <g transform="rotate(4 276 270)">
-        <rect x="244" y="250" width="68" height="36" rx="2"/>
-        <path fill="none" strokeWidth="3" d="m252 267 5 5 9-12m8 5h28m-28 7h16"/>
-      </g>
-      <Arm side="right" upper="M313 190q23-4 29 7" lower="M342 197q9 16-1 24" hand="translate(341 221) rotate(167)"/>
-    </g>
-    <Doodle name="star" x="369" y="61" width="35" height="35"/>
-  </svg>
-}
-
-export function PlatformIntroduction() {
-  return <section className="platform-story" aria-labelledby="platform-heading">
-    <div className="platform-art"><PortfolioIllustration/></div>
-    <div className="platform-copy">
-      <Heading id="platform-heading">YOUR RESUME IS<br/>JUST THE BEGINNING.</Heading>
-      <p>Career Co-Pilot compares the skills on your resume with what employers ask for in your target role. Your roadmap shows what to learn next and where to start.</p>
-    </div>
-  </section>
-}
+﻿import { ScanText, Telescope, ListFilter, Route } from 'lucide-react'
+import PixelMark from '../ui/PixelMark'
 
 const features = [
-  { title: 'KNOW YOUR GAPS.', text: 'Discover the skills you already have and identify what you need to improve.', pose: 'analyzing', alt: 'The graduate checks a resume with a magnifying glass.', width: 366, height: 325 },
-  { title: 'KNOW THE MARKET.', text: 'Understand the skills and qualifications employers are looking for.', pose: 'market', alt: 'The graduate points out an upward trend on an employment chart.', width: 424, height: 323 },
-  { title: 'BUILD YOUR FUTURE.', text: 'Follow a personalized learning roadmap designed around your career goals.', pose: 'roadmap', alt: 'The graduate follows a folded map with a compass.', width: 405, height: 332 },
+  [ScanText, 'Resume Analysis', 'Build a profile from your education, projects and the skills your resume demonstrates.'],
+  [Telescope, 'Market Research', 'Find the tools and qualifications employers ask for in your target role.'],
+  [ListFilter, 'Skill Gap Analysis', 'Compare role requirements with your profile to see which skills need work.'],
+  [Route, 'Personalized Career Roadmap', 'Put those gaps in a learning sequence that builds on what you already know.'],
 ]
 
+export function ProblemStatement() {
+  return <section className="editorial-split" aria-labelledby="direction-heading">
+    <h2 id="direction-heading">A degree is a starting point.<br /><em>What comes next?</em></h2>
+    <p>Two job postings can ask for different tools under the same title. For a student preparing for placements, it can be hard to tell which requirements matter, where coursework already counts and what to learn before applying.</p>
+  </section>
+}
+
 export function CoreFeatures() {
-  return <section className="core-features" id="features" aria-label="Core features" tabIndex="-1">
-    {features.map(({ title, text, pose, alt, width, height }) =>
-      <article className={`feature-poster poster-${pose}`} key={pose}>
-        <div className="poster-stage"><Mascot pose={pose} width={width} height={height} title={alt}/></div>
-        <div className="poster-copy"><Heading>{title}</Heading><p>{text}</p></div>
-      </article>
-    )}
+  return <section className="feature-section" id="features" aria-labelledby="features-title">
+    <h2 id="features-title">YOUR CAREER PARTNER,<br />NOT JUST A TOOL.</h2>
+    <ul className="feature-deck">{features.map(([Icon, title, copy]) =>
+      <li key={title}><Icon aria-hidden="true" strokeWidth={1.5} /><h3>{title}</h3><p>{copy}</p></li>)}</ul>
+  </section>
+}
+
+export function Collaboration() {
+  return <section className="editorial-split" aria-labelledby="platform-heading">
+    <div><h2 id="platform-heading">FOUR AGENTS.<br />ONE CAREER GOAL.</h2>
+      <p>Each agent answers a different question about your preparation. Together, their findings connect your resume to a plan for one target role.</p></div>
+    <figure className="agent-figure">
+      <div className="agent-map px-grid" role="img" aria-label="Conceptual role map connecting the Profiler, Market Research, Gap Analysis and Mentor agents to Career Co-Pilot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M25 18V34H50V66H25V82 M75 18V34H50 M50 66H75V82" fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" /></svg>
+        {['Profiler Agent','Market Research Agent','Gap Analysis Agent','Mentor Agent'].map(name => <span key={name}>{name}</span>)}
+        <b><PixelMark />Career Co-Pilot</b>
+      </div>
+      <figcaption>Conceptual role map. The five steps below show the planned execution order.</figcaption>
+    </figure>
+  </section>
+}
+
+export function Benefits() {
+  return <section className="editorial-split benefits" aria-labelledby="benefits-title">
+    <h2 id="benefits-title">Make study time<br /><em>count.</em></h2>
+    <div><h3>Use the experience you have</h3><p>A course project can demonstrate SQL or statistical reasoning. Start with that evidence when deciding what belongs on your resume.</p>
+    <h3>Choose your next learning task</h3><p>If your target role calls for reporting skills, practice building a report before starting another general course. A role-specific plan gives each study session a purpose.</p></div>
   </section>
 }
