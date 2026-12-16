@@ -25,6 +25,11 @@ htmlcov/
 .tox/
 .nox/
 
+# Local SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
 # Uploaded resumes & user artifacts
 uploads/
 *.pdf

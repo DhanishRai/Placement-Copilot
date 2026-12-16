@@ -10,6 +10,7 @@ import uvicorn
 
 from app.api.router import api_router
 from app.config import Settings, get_settings
+from app.database.session import close_db, init_db
 from app.exceptions import register_exception_handlers
 from app.logging_config import configure_logging
 
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Manage application startup and shutdown lifecycle events."""
     settings: Settings = app.state.settings
+    init_db(app, settings)
     logger.info(
         "Starting %s v%s in %s mode",
         settings.app_name,
@@ -35,6 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         base_url,
     )
     yield
+    close_db(app)
     logger.info("Shutting down %s", settings.app_name)
 
 

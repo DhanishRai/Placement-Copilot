@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -25,13 +25,26 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Server
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
 
     # CORS
     cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
+
+    # Database
+    database_url: str = Field(default="sqlite:///./app.db", repr=False)
+    database_echo: bool = False
+
+    # Authentication (JWT)
+    jwt_secret_key: str = Field(
+        default="dev-only-insecure-secret-change-me-32chars",
+        repr=False,
+    )
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = Field(default=60, ge=1)
+    remember_token_expire_days: int = Field(default=7, ge=1)
 
     # Documentation
     docs_url: str | None = "/docs"
@@ -67,9 +80,22 @@ class Settings(BaseSettings):
             raise ValueError(f"log_level must be one of {sorted(allowed)}")
         return normalized
 
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> "Settings":
+        """Reject placeholder or weak JWT secrets in production."""
+        if self.app_env.lower() == "production":
+            if (
+                len(self.jwt_secret_key) < 32
+                or "dev-only" in self.jwt_secret_key
+                or "replace-with" in self.jwt_secret_key
+            ):
+                raise ValueError(
+                    "JWT_SECRET_KEY must be at least 32 characters and non-default in production."
+                )
+        return self
+
 
 @lru_cache
 def get_settings() -> Settings:
     """Return a cached Settings instance."""
     return Settings()
-
