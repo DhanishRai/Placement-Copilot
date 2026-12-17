@@ -1,18 +1,18 @@
 # Architecture and module ownership
 Version 0.1 draft | 2026-12-16
 
-## Ownership (agreed)
+## Original contributions and ownership
 | Member | Owns | Does not independently change |
 |---|---|---|
 | 1 | Frontend, FastAPI foundation, authentication, database, API routes, dashboard, integration | Other members' agent logic |
 | 2 | PDF/DOCX extraction and preprocessing, Profiler Agent, job provider and Market Research Agent | Auth, database, skill matching/scoring, graph |
 | 3 | Canonical skill normalization, semantic matching, Gap Analysis Agent, readiness score, Mentor Agent, LangGraph | Resume parsing, job provider, auth, database |
 
-Member 2 extracts raw skill labels and evidence; Member 3 owns the canonical normalization/matching implementation. Agree shared schema changes together; Member 1 coordinates shared dependencies and API integration.
+Member 2 extracts raw skill labels and evidence. Member 3 authored the normalization, matching, scoring, mentoring and graph modules. As of Phase 6I-C1-R, Member 3 is no longer actively developing the project. Member 1 maintains these modules and coordinates their integration. Agree shared schema changes together; Member 1 coordinates shared dependencies and API integration.
 
 ## Logical flow
 React frontend -> FastAPI (authenticate, authorize, validate upload/target role) -> resume extraction -> Profiler Agent + Market Research Agent -> Gap Analysis Agent -> Mentor Agent -> validated career report -> FastAPI persistence/response -> dashboard.
-Market collection may run independently of profiling if target role/location are already known. Member 3 owns graph state and execution ordering. Missing/failed upstream data must not become a fabricated successful result. Member 1 owns user-specific storage and access control. Agents do not need separate HTTP servers.
+Market collection may run independently of profiling if target role/location are already known. In Member 3's LangGraph implementation, successful extraction starts profiling and market research concurrently. Gap Analysis waits for both outputs. Missing/failed upstream data must not become a fabricated successful result. Member 1 owns user-specific storage and access control. Agents do not need separate HTTP servers.
 
 ## Proposed folder structure (not a verified repository tree)
 ```text

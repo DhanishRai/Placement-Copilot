@@ -1,11 +1,8 @@
 """Member 3 LangGraph orchestration for the Placement Copilot pipeline.
 
-Graph topology:
-  START
-   ├──> resume_extraction ──(ok)──> profiler ──┐
-   │                                           ├──> gap_analysis ──(ok)──> mentor ──(ok)──> assemble_report ──> END
-   └──> market_research ───────────────────────┘
-         (any failure routes conditionally to END with status='failed' and career_report=None)
+LangGraph extracts the resume, runs profiling and market research in parallel,
+and joins both outputs before gap analysis, mentoring and report assembly.
+Failed nodes retain their errors and terminate without a report.
 
 Uses ``langgraph.graph.StateGraph`` when ``langgraph`` is installed, and falls
 back to a compatible local StateGraph runner when ``langgraph`` is not yet
@@ -195,7 +192,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
         resume_input = state.get("resume_input")
         if resume_input is None:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="resume_extraction",
@@ -224,7 +220,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
             }
         except Exception as exc:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="resume_extraction",
@@ -240,7 +235,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
         resume_text = state.get("resume_text")
         if not isinstance(resume_text, str) or not resume_text.strip():
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="profiler",
@@ -263,7 +257,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
             }
         except Exception as exc:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="profiler",
@@ -279,7 +272,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
         target_role = str(state.get("target_role") or "").strip()
         if not target_role:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="market_research",
@@ -305,7 +297,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
             }
         except Exception as exc:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="market_research",
@@ -320,7 +311,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
         trace = ["gap_analysis"]
         if state.get("errors") or not state.get("student_profile") or not state.get("market_research"):
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="gap_analysis",
@@ -346,7 +336,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
             }
         except Exception as exc:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="gap_analysis",
@@ -362,7 +351,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
         gap_report = state.get("gap_report")
         if state.get("errors") or gap_report is None:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="mentor",
@@ -389,7 +377,6 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
             }
         except Exception as exc:
             return {
-                "status": "failed",
                 "errors": [
                     WorkflowError(
                         node="mentor",
@@ -466,34 +453,39 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
         for name, fn in nodes.items():
             builder.add_node(name, fn)
 
-        # Parallel entry: resume_extraction + market_research
-        builder.add_edge(_LG_START, "resume_extraction")
-        builder.add_edge(_LG_START, "market_research")
+        def validate_inputs(state: CareerWorkflowState) -> dict[str, Any]:
+            if state.get("errors"):
+                return {}
+            for field, node in (("student_profile", "profiler"), ("market_research", "market_research")):
+                if state.get(field) is None:
+                    return {"errors": [WorkflowError(node, "MissingUpstreamData", f"Missing {field}.")]}
+            return {}
 
+        builder.add_node("validate_inputs", validate_inputs)
+        builder.add_node("failed", lambda state: {"status": "failed", "career_report": None})
+        builder.add_edge(_LG_START, "resume_extraction")
         builder.add_conditional_edges(
             "resume_extraction",
-            lambda s: "end" if s.get("errors") else "profiler",
-            {"profiler": "profiler", "end": _LG_END},
+            lambda state: "failed" if state.get("errors") else ["profiler", "market_research"],
+            ["failed", "profiler", "market_research"],
         )
+        builder.add_edge(["profiler", "market_research"], "validate_inputs")
         builder.add_conditional_edges(
-            ["profiler", "market_research"],
-            lambda s: (
-                "gap_analysis"
-                if (not s.get("errors") and s.get("student_profile") and s.get("market_research"))
-                else "end"
-            ),
-            {"gap_analysis": "gap_analysis", "end": _LG_END},
+            "validate_inputs",
+            lambda state: "failed" if state.get("errors") else "gap_analysis",
+            ["failed", "gap_analysis"],
         )
         builder.add_conditional_edges(
             "gap_analysis",
-            lambda s: "end" if (s.get("errors") or not s.get("gap_report")) else "mentor",
-            {"mentor": "mentor", "end": _LG_END},
+            lambda state: "failed" if state.get("errors") or not state.get("gap_report") else "mentor",
+            ["failed", "mentor"],
         )
         builder.add_conditional_edges(
             "mentor",
-            lambda s: "end" if (s.get("errors") or not s.get("roadmap")) else "assemble_report",
-            {"assemble_report": "assemble_report", "end": _LG_END},
+            lambda state: "failed" if state.get("errors") or not state.get("roadmap") else "assemble_report",
+            ["failed", "assemble_report"],
         )
+        builder.add_edge("failed", _LG_END)
         builder.add_edge("assemble_report", _LG_END)
         compiled = builder.compile()
         compiled.backend = "langgraph"

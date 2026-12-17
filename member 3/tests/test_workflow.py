@@ -341,3 +341,93 @@ def test_public_entry_point_typed_errors() -> None:
     with pytest.raises(WorkflowExecutionFailureError):
         run_career_workflow(b"%PDF", "resume.pdf", "")
 
+
+@pytest.mark.parametrize("first", ["profiler", "market_research"])
+def test_langgraph_joins_both_completion_orders_once(first: str) -> None:
+    from unittest.mock import Mock
+
+    release = threading.Event()
+    fixtures = {
+        "profiler": _load_fixture("synthetic_student_profile.json"),
+        "market_research": _load_fixture("synthetic_market_research.json"),
+    }
+
+    def output(node: str) -> dict:
+        if node != first:
+            assert release.wait(timeout=5), "First branch did not finish"
+        return fixtures[node]
+
+    deps = WorkflowDependencies(
+        profile_resume=lambda _: output("profiler"),
+        research_market=lambda *_: output("market_research"),
+        semantic_matcher=SemanticSkillMatcher(model_loader=lambda _: _build_eval_fake_model()),
+    )
+    gap = Mock(wraps=deps.analyze_gaps_fn)
+    mentor = Mock(wraps=deps.build_roadmap_fn)
+    deps.analyze_gaps_fn = gap
+    deps.build_roadmap_fn = mentor
+    graph = build_workflow_graph(deps)
+    assert graph.backend == "langgraph"
+    completed = []
+    updates = {}
+    try:
+        for event in graph.stream({"resume_text": "Synthetic resume", "target_role": "Data Analyst"}):
+            for node, update in event.items():
+                completed.append(node)
+                updates[node] = update
+                if node == first:
+                    gap.assert_not_called()
+                    mentor.assert_not_called()
+                    release.set()
+    finally:
+        release.set()
+
+    second = "market_research" if first == "profiler" else "profiler"
+    assert completed == ["resume_extraction", first, second, "validate_inputs",
+                         "gap_analysis", "mentor", "assemble_report"]
+    gap.assert_called_once_with(fixtures["profiler"], fixtures["market_research"],
+                                semantic_matcher=deps.semantic_matcher)
+    mentor.assert_called_once()
+    assert mentor.call_args.args[0] is updates["gap_analysis"]["gap_report"]
+    report = updates["assemble_report"]["career_report"]
+    assert isinstance(report, CareerReport)
+    assert report.data_mode == "synthetic"
+
+
+def test_parallel_failures_preserve_both_errors_and_stop() -> None:
+    def fail(*args):
+        raise RuntimeError("Synthetic provider failure")
+
+    state = run_career_workflow_state(
+        {"resume_text": "Synthetic resume", "target_role": "Data Analyst"},
+        dependencies=WorkflowDependencies(profile_resume=fail, research_market=fail),
+    )
+    assert state["status"] == "failed"
+    assert state["career_report"] is None
+    assert sorted(error.node for error in state["errors"]) == ["market_research", "profiler"]
+    assert set(state["execution_trace"]) == {"resume_extraction", "profiler", "market_research"}
+
+
+def test_missing_resume_stops_before_parallel_work() -> None:
+    state = run_career_workflow_state({"target_role": "Data Analyst"})
+    assert state["career_report"] is None
+    assert state["status"] == "failed"
+    assert state["execution_trace"] == ["resume_extraction"]
+    assert state["errors"][0].error_type == "ValidationError"
+
+
+def test_valid_empty_synthetic_market_preserves_absent_score() -> None:
+    empty = _load_fixture("synthetic_empty_market.json")
+    deps = WorkflowDependencies(
+        extract_resume=lambda _: "Synthetic resume",
+        profile_resume=lambda _: _load_fixture("synthetic_student_profile.json"),
+        research_market=lambda *_: empty,
+        semantic_matcher=SemanticSkillMatcher(model_loader=lambda _: _build_eval_fake_model()),
+    )
+    report = run_career_workflow(
+        b"synthetic", "synthetic.pdf", "Data Analyst", dependencies=deps, allow_synthetic_data=True
+    )
+    assert report.market_research == empty
+    assert report.data_mode == "synthetic"
+    assert report.readiness_score is None
+    assert report.gap_report.sample_size == 0
