@@ -3,8 +3,16 @@
   --grid-cell: 2rem;
   position: relative;
   overflow: hidden;
-  padding: clamp(1rem, 2.7vw, 2.5rem) var(--gutter) clamp(2.5rem, 5vw, 5rem);
-  border-bottom: var(--border-thin);
+  padding: clamp(1rem, 2.7vw, 2.5rem) var(--gutter) clamp(1.5rem, 4vw, 3.5rem);
+}
+.career-intro::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: clamp(5rem, 12vw, 9rem);
+  background: linear-gradient(to bottom, transparent 0%, rgb(253 251 238 / 78%) 65%, var(--surface) 100%);
+  pointer-events: none;
+  z-index: 4;
 }
 .intro-checkers {
   position: absolute;
@@ -74,7 +82,16 @@
 .career-pitch p { max-width: 54ch; margin: 1.25rem auto 1.5rem; line-height: 1.65; text-wrap: pretty; }
 .pitch-actions { justify-content: center; flex-wrap: wrap; gap: .65rem; }
 .pitch-demo { background: var(--accent); color: var(--text); border-color: var(--text); }
-.workspace-preview { max-width: 62rem; margin-inline: auto; border: var(--border-thin); background: var(--surface); box-shadow: 5px 5px var(--action); }
+.workspace-preview { position: relative; max-width: 62rem; margin-inline: auto; border: var(--border-thin); background: var(--surface); box-shadow: 5px 5px var(--action); }
+.workspace-preview::after {
+  content: '';
+  position: absolute;
+  inset: auto -6px -6px -6px;
+  height: 46%;
+  background: linear-gradient(to bottom, transparent 0%, rgb(253 251 238 / 74%) 58%, var(--surface) 100%);
+  pointer-events: none;
+  z-index: 3;
+}
 .workspace-bar { justify-content: space-between; padding: .65rem 1.2rem; color: var(--surface); background: var(--text); }
 .workspace-bar span { gap: .65rem; font-size: .85rem; font-weight: 650; }
 .workspace-bar svg { width: 1.2rem; color: var(--accent); }

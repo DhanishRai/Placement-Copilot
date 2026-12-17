@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, FileUp } from 'lucide-react'
 import { analysisService } from '../../services/analysis'
@@ -16,7 +16,7 @@ const sample = import.meta.env.DEV ? {
 function NewStudent({ base }) {
   return <>
     <section className="ov-start">
-      <FileUp aria-hidden="true" />
+      <span className="ov-start-icon" aria-hidden="true"><FileUp /></span>
       <div><h2>Start with your resume</h2><p>Your resume is the starting point for comparing your experience with a target role. Uploads will be available in My Resume when the service is connected.</p>
         <Link className="px-button" to={base + '/resume'}>Go to resume upload <ArrowUpRight aria-hidden="true" /></Link>
       </div>
