@@ -12,7 +12,11 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.agents.gap_agent import SCORING_METHOD_PENDING, analyze_gaps  # noqa: E402
+from app.agents.gap_agent import (  # noqa: E402
+    SCORING_METHOD_PENDING,
+    PrioritizationConfig,
+    analyze_gaps,
+)
 from app.intelligence.skill_matcher import SemanticSkillMatcher  # noqa: E402
 from tests.test_skill_matcher_semantic import _build_eval_fake_model  # noqa: E402
 
@@ -52,7 +56,9 @@ def test_analyze_gaps_with_synthetic_fixtures() -> None:
     assert "not verified proficiency" in by_skill["SQL"].rationale
 
     assert by_skill["Excel"].priority == "high"  # demand_frequency == 1.0
+    assert "Excel appears in both synthetic market postings and is not present in the student profile." in by_skill["Excel"].rationale
     assert by_skill["Power BI"].priority == "medium"  # demand_frequency == 0.5
+    assert by_skill["Power BI"].evidence_posting_ids == ["syn-post-002"]
 
 
 def test_analyze_gaps_matched_partial_and_missing_with_semantic() -> None:
@@ -103,7 +109,7 @@ def test_analyze_gaps_matched_partial_and_missing_with_semantic() -> None:
     assert set(partial.keys()) == {"TensorFlow"}
     assert partial["TensorFlow"].match_method == "semantic"
     assert partial["TensorFlow"].student_skill == "PyTorch"
-    assert partial["TensorFlow"].priority == "high"
+    assert partial["TensorFlow"].priority == "medium"  # 0.75 * 0.85 = 0.6375
 
     assert set(missing.keys()) == {"Kubernetes"}
     assert missing["Kubernetes"].priority == "low"
@@ -141,4 +147,68 @@ def test_analyze_gaps_invalid_upstream_data() -> None:
 
     with pytest.raises(ValueError, match="sample_size"):
         analyze_gaps(valid_profile, {"market_skills": [], "sample_size": -1})
+
+
+def test_prioritization_different_frequencies_and_equal_priorities() -> None:
+    profile = {"student_id": "stu-2", "target_role": "Backend Engineer", "skills": []}
+    market = {
+        "data_mode": "synthetic",
+        "target_role": "Backend Engineer",
+        "sample_size": 10,
+        "postings": [],  # No postings -> role relevance unavailable, fallback to demand baseline
+        "market_skills": [
+            {"skill_name": "Docker", "posting_count": 8, "demand_frequency": 0.8, "evidence_posting_ids": ["p1"]},
+            {"skill_name": "PostgreSQL", "posting_count": 8, "demand_frequency": 0.8, "evidence_posting_ids": ["p2"]},
+            {"skill_name": "Redis", "posting_count": 5, "demand_frequency": 0.5, "evidence_posting_ids": ["p3"]},
+            {"skill_name": "GraphQL", "posting_count": 2, "demand_frequency": 0.2, "evidence_posting_ids": ["p4"]},
+        ],
+    }
+
+    report1 = analyze_gaps(profile, market, enable_semantic=False)
+    report2 = analyze_gaps(profile, market, enable_semantic=False)
+
+    # Consistent ordering across repeated runs
+    assert [m.normalized_market_skill for m in report1.missing_skills] == [
+        m.normalized_market_skill for m in report2.missing_skills
+    ]
+    # Docker and PostgreSQL have equal priority/frequency -> alphabetical tie-break
+    assert [m.normalized_market_skill for m in report1.missing_skills] == [
+        "Docker",
+        "PostgreSQL",
+        "Redis",
+        "GraphQL",
+    ]
+    assert [m.priority for m in report1.missing_skills] == ["high", "high", "medium", "low"]
+    assert any("Target-role relevance evidence unavailable" in w for w in report1.warnings)
+    assert any("Prerequisite information unavailable" in w for w in report1.warnings)
+    assert report1.missing_skills[0].evidence_posting_ids == ["p1"]
+
+
+def test_prioritization_prerequisites_ordering_and_configurable_thresholds() -> None:
+    profile = {"student_id": "stu-3", "target_role": "ML Engineer", "skills": ["Basic Statistics"]}
+    market = {
+        "data_mode": "synthetic",
+        "target_role": "ML Engineer",
+        "sample_size": 10,
+        "postings": [{"posting_id": "p1", "title": "ML Engineer", "skills": ["Python", "Machine Learning"]}],
+        "market_skills": [
+            {"skill_name": "Machine Learning", "posting_count": 8, "demand_frequency": 0.8, "evidence_posting_ids": ["p1"]},
+            {"skill_name": "Python", "posting_count": 8, "demand_frequency": 0.8, "evidence_posting_ids": ["p1"]},
+        ],
+    }
+
+    custom_cfg = PrioritizationConfig(
+        high_demand_threshold=0.75,
+        medium_demand_threshold=0.35,
+        role_match_boost=0.05,
+    )
+    report = analyze_gaps(profile, market, enable_semantic=False, prioritization_config=custom_cfg)
+
+    # Python has 0 unmet prerequisites whereas Machine Learning needs Python -> Python comes first
+    assert [m.normalized_market_skill for m in report.missing_skills] == ["Python", "Machine Learning"]
+    ml_match = report.missing_skills[1]
+    assert ml_match.unmet_prerequisites == ["Python"]
+    assert "Documented prerequisites needed first: Python" in ml_match.rationale
+    assert ml_match.role_supported_by_postings is True
+    assert ml_match.evidence_posting_ids == ["p1"]
 
