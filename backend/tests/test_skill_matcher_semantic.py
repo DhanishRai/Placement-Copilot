@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -54,15 +55,25 @@ class _FakeSentenceTransformer:
         show_progress_bar: bool = False,
     ) -> np.ndarray:
         self.encode_calls.append(list(sentences))
+        dim = len(next(iter(self._vectors.values()))) if self._vectors else 4
         rows = []
         for s in sentences:
-            vec = self._vectors.get(s.casefold(), np.asarray([0.0, 0.0, 0.0, 1.0], dtype=np.float64))
+            key = s.casefold()
+            if key in self._vectors:
+                vec = self._vectors[key]
+            else:
+                # Deterministic per-string signed vector so unrelated unknown skills stay distinct
+                seed = sum((i + 1) * ord(ch) for i, ch in enumerate(key))
+                vec = np.asarray(
+                    [math.sin(seed * (d + 1) * 1.7) for d in range(dim)],
+                    dtype=np.float64,
+                )
             if normalize_embeddings:
                 norm = np.linalg.norm(vec)
                 if norm > 0:
                     vec = vec / norm
             rows.append(vec)
-        return np.vstack(rows) if rows else np.empty((0, 4), dtype=np.float64)
+        return np.vstack(rows) if rows else np.empty((0, dim), dtype=np.float64)
 
 
 def _build_eval_fake_model() -> _FakeSentenceTransformer:
@@ -88,6 +99,10 @@ def _build_eval_fake_model() -> _FakeSentenceTransformer:
             "angular": [0.3, 0.0, 0.0, 0.95, 0.0],
             "sql": [0.0, 0.7, 0.0, 0.71, 0.0],
             "postgresql": [0.0, 0.65, 0.0, 0.76, 0.0],
+            "pandas": [0.0, 0.0, 0.0, 0.0, 1.0],
+            "excel": [0.0, -1.0, 0.0, 0.0, 0.0],
+            "power bi": [-1.0, 0.0, 0.0, 0.0, 0.0],
+            "kubernetes": [0.0, 0.0, -1.0, 0.0, 0.0],
         }
     )
 
