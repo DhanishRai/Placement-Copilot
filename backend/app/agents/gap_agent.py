@@ -24,6 +24,10 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from app.intelligence.readiness_score import (
+    ReadinessScoringConfig,
+    calculate_readiness_score,
+)
 from app.intelligence.skill_matcher import (
     SemanticModelUnavailableError,
     SemanticSkillMatcher,
@@ -281,6 +285,7 @@ def analyze_gaps(
     semantic_matcher: SemanticSkillMatcher | None = None,
     enable_semantic: bool = True,
     prioritization_config: PrioritizationConfig | None = None,
+    readiness_config: ReadinessScoringConfig | None = None,
 ) -> SkillGapReport:
     """Analyze and prioritize skill gaps between StudentProfile and MarketResearchResult.
 
@@ -478,11 +483,20 @@ def analyze_gaps(
             f"{', '.join(sorted(skills_without_prereq_info))}; using market-demand baseline."
         )
 
+    score_result = calculate_readiness_score(
+        skill_matches,
+        sample_size=sample_size,
+        config=readiness_config,
+    )
+    for note in [*score_result.warnings, *score_result.limitations]:
+        if note not in warnings:
+            warnings.append(note)
+
     return SkillGapReport(
         student_id=str(profile_dict.get("student_id", "")),
         target_role=target_role,
-        readiness_score=None,
-        scoring_method=SCORING_METHOD_PENDING,
+        readiness_score=score_result.score,
+        scoring_method=score_result.scoring_method,
         skill_matches=skill_matches,
         matched_skills=matched_list,
         partial_skills=partial_list,

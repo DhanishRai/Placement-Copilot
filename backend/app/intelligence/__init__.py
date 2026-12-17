@@ -1,5 +1,10 @@
 """Intelligence layer for skill normalization, matching, and readiness scoring."""
 
+from app.intelligence.readiness_score import (
+    ReadinessScoreResult,
+    ReadinessScoringConfig,
+    calculate_readiness_score,
+)
 from app.intelligence.skill_matcher import (
     DISTINCT_TECHNOLOGY_PAIRS,
     SKILL_ALIASES,
@@ -23,7 +28,10 @@ from app.intelligence.skill_matcher import (
 
 __all__ = [
     "DISTINCT_TECHNOLOGY_PAIRS",
+    "ReadinessScoreResult",
+    "ReadinessScoringConfig",
     "SKILL_ALIASES",
+    "calculate_readiness_score",
     "EvaluationMetrics",
     "NormalizedSkill",
     "SemanticModelUnavailableError",

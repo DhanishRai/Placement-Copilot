@@ -36,8 +36,8 @@ def test_analyze_gaps_with_synthetic_fixtures() -> None:
 
     assert report.student_id == "syn-student-001"
     assert report.target_role == "Junior Data Analyst"
-    assert report.readiness_score is None
-    assert report.scoring_method == SCORING_METHOD_PENDING
+    assert report.readiness_score == pytest.approx(50.0)
+    assert "demand_weighted_resume_skill_coverage_v1" in report.scoring_method
     assert report.data_mode == "synthetic"
     assert report.sample_size == 2
     assert any("synthetic" in w.lower() for w in report.warnings)
