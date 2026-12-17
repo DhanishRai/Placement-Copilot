@@ -23,6 +23,17 @@ from typing import Any, Callable, get_type_hints
 from app.agents.gap_agent import SkillGapReport, analyze_gaps
 from app.agents.mentor_agent import LearningRoadmap, LLMJsonClient, build_roadmap
 from app.intelligence.skill_matcher import SemanticSkillMatcher, _to_dict
+from app.workflow.exceptions import (
+    CareerWorkflowError,
+    InsufficientMarketDataError,
+    InvalidAgentOutputError,
+    InvalidStudentProfileError,
+    MarketProviderFailureError,
+    MentorGenerationFailureError,
+    ResumeExtractionFailureError,
+    SemanticModelUnavailabilityError,
+    WorkflowExecutionFailureError,
+)
 from app.workflow.state import CareerReport, CareerWorkflowState, WorkflowError
 
 try:  # pragma: no cover - exercised when langgraph is installed
@@ -491,12 +502,120 @@ def build_workflow_graph(dependencies: WorkflowDependencies | None = None) -> An
     return _LocalCompiledGraph(nodes)
 
 
-def run_career_workflow(
+def _raise_typed_workflow_error(errors: list[WorkflowError]) -> None:
+    """Map the first WorkflowError into an approved typed CareerWorkflowError."""
+    if not errors:
+        raise WorkflowExecutionFailureError("Workflow execution failed without a specific error.")
+
+    err = errors[0]
+    if err.node == "resume_extraction":
+        raise ResumeExtractionFailureError(err.message, node=err.node, details=err.to_dict())
+    if err.node == "profiler":
+        raise InvalidStudentProfileError(err.message, node=err.node, details=err.to_dict())
+    if err.node == "market_research":
+        raise MarketProviderFailureError(err.message, node=err.node, details=err.to_dict())
+    if err.node == "gap_analysis":
+        if err.error_type in {"TypeError", "ValueError"}:
+            raise InvalidAgentOutputError(err.message, node=err.node, details=err.to_dict())
+        raise WorkflowExecutionFailureError(err.message, node=err.node, details=err.to_dict())
+    if err.node == "mentor":
+        if err.error_type in {"TypeError", "ValueError"}:
+            raise InvalidAgentOutputError(err.message, node=err.node, details=err.to_dict())
+        raise MentorGenerationFailureError(err.message, node=err.node, details=err.to_dict())
+    raise WorkflowExecutionFailureError(err.message, node=err.node, details=err.to_dict())
+
+
+def run_career_workflow_state(
     initial_state: CareerWorkflowState,
     *,
     dependencies: WorkflowDependencies | None = None,
 ) -> CareerWorkflowState:
-    """Compile and invoke the Career Copilot workflow graph."""
+    """Compile and invoke the Career Copilot workflow graph, returning raw state."""
     graph = build_workflow_graph(dependencies)
     return graph.invoke(initial_state)
+
+
+def run_career_workflow(
+    file_bytes: bytes,
+    filename: str,
+    target_role: str,
+    location: str | None = None,
+    hours_per_week: float | int | None = None,
+    *,
+    use_llm: bool = False,
+    allow_synthetic_data: bool = False,
+    require_sufficient_market_data: bool = False,
+    require_semantic: bool = False,
+    dependencies: WorkflowDependencies | None = None,
+) -> CareerReport:
+    """Agreed synchronous Python workflow entry point returning a validated CareerReport.
+
+    Raises typed ``CareerWorkflowError`` subclasses on failure; never converts failed
+    upstream operations into fabricated successful reports, and never silently
+    substitutes synthetic fixtures when ``allow_synthetic_data=False``.
+    """
+    if not isinstance(file_bytes, (bytes, bytearray)) or len(file_bytes) == 0:
+        raise ResumeExtractionFailureError(
+            "file_bytes must be a non-empty bytes payload.",
+            node="resume_extraction",
+        )
+    if not isinstance(filename, str) or not filename.strip():
+        raise ResumeExtractionFailureError(
+            "filename must be a non-empty string.",
+            node="resume_extraction",
+        )
+    if not isinstance(target_role, str) or not target_role.strip():
+        raise WorkflowExecutionFailureError(
+            "target_role must be a non-empty string.",
+            node="workflow",
+        )
+
+    initial_state: CareerWorkflowState = {
+        "resume_input": {
+            "file_bytes": bytes(file_bytes),
+            "filename": filename.strip(),
+        },
+        "target_role": target_role.strip(),
+        "target_location": location.strip() if isinstance(location, str) and location.strip() else None,
+        "available_hours_per_week": hours_per_week,
+        "use_llm": use_llm,
+    }
+
+    final_state = run_career_workflow_state(initial_state, dependencies=dependencies)
+
+    if final_state.get("status") != "completed" or final_state.get("errors"):
+        _raise_typed_workflow_error(list(final_state.get("errors") or []))
+
+    report = final_state.get("career_report")
+    if not isinstance(report, CareerReport):
+        raise WorkflowExecutionFailureError(
+            "Workflow completed without a valid CareerReport.",
+            node="assemble_report",
+        )
+
+    profile_mode = str(report.student_profile.get("data_mode") or "").lower()
+    market_mode = str(report.market_research.get("data_mode") or "").lower()
+    if not allow_synthetic_data and (
+        profile_mode == "synthetic" or market_mode == "synthetic" or report.data_mode == "synthetic"
+    ):
+        raise InvalidAgentOutputError(
+            "Synthetic data is not permitted in production execution (allow_synthetic_data=False).",
+            node="workflow",
+        )
+
+    if require_semantic and not report.gap_report.semantic_available:
+        raise SemanticModelUnavailabilityError(
+            "Semantic similarity model is unavailable and require_semantic=True.",
+            node="gap_analysis",
+        )
+
+    if require_sufficient_market_data and (
+        report.gap_report.sample_size == 0 or report.readiness_score is None
+    ):
+        raise InsufficientMarketDataError(
+            "Insufficient market data to compute a valid readiness score.",
+            node="market_research",
+        )
+
+    return report
 
