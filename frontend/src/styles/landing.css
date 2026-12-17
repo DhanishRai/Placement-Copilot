@@ -5,6 +5,7 @@
 
 .career-editorial { max-width: 72rem; }
 .career-editorial > section { padding-block: clamp(3rem, 6vw, 6rem); border-bottom: var(--border-muted); scroll-margin-top: 1rem; }
+.career-editorial > section:last-child { border-bottom: 0; }
 .career-editorial h2 { font-size: clamp(2.15rem, 4vw, 3.9rem); font-weight: 740; letter-spacing: -.067em; line-height: 1.06; text-wrap: balance; }
 .career-editorial h2 em { color: var(--action); font-weight: 550; }
 .career-editorial h3 { font-weight: 680; letter-spacing: -.035em; line-height: 1.25; }
@@ -194,12 +195,23 @@
 .section-pixel-accent { width: 4.5rem; height: 1.5rem; margin-bottom: .9rem; display: block; }
 .career-closing {
   --grid-cell: 2rem;
+  position: relative;
   background-color: var(--accent);
-  border-top: var(--border-thin);
-  padding-top: clamp(3.5rem, 7vw, 6.5rem);
+  padding-top: clamp(5rem, 9vw, 8.5rem);
   overflow: hidden;
 }
+.career-closing::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: clamp(5rem, 11vw, 8rem);
+  background: linear-gradient(to bottom, var(--surface) 0%, rgb(253 251 238 / 72%) 42%, transparent 100%);
+  pointer-events: none;
+  z-index: 1;
+}
 .closing-cta {
+  position: relative;
+  z-index: 2;
   text-align: center;
   display: grid;
   justify-items: center;
