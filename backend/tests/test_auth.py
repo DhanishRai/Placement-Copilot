@@ -6,15 +6,12 @@ from uuid import UUID, uuid4
 import httpx
 import jwt
 import pytest
-from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.auth.security import (
     AuthConfigurationError, hash_password, issue_access_token, token_settings,
     verify_access_token, verify_password,
 )
-from app.database.models import User
-from app.database.session import get_db
+from app.database.session import get_users
 from app.main import create_app
 
 
@@ -28,11 +25,7 @@ def configured(monkeypatch):
 def api(connection, configured):
     app = create_app()
 
-    def test_session():
-        with Session(connection, expire_on_commit=False, join_transaction_mode="create_savepoint") as db:
-            yield db
-
-    app.dependency_overrides[get_db] = test_session
+    app.dependency_overrides[get_users] = lambda: connection
 
     def send(method, route, **kwargs):
         async def run():
@@ -82,10 +75,9 @@ def test_signup_login_and_me(api, registration, connection):
     public = response.json()
     assert set(public) == {"id", "email", "full_name", "is_active"}
     assert public["email"] == "student@example.org" and public["full_name"] == "Test Student"
-    with Session(connection) as db:
-        record = db.get(User, UUID(public["id"]))
-        assert record.password_hash.startswith("$argon2id$")
-        assert verify_password(registration["password"], record.password_hash)
+    record = connection.get_user_by_id(UUID(public["id"]))
+    assert record.password_hash.startswith("$argon2id$")
+    assert verify_password(registration["password"], record.password_hash)
     login = api("POST", "login", json={k: registration[k] for k in ("email", "password")})
     assert login.status_code == 200
     data = login.json()
@@ -111,9 +103,8 @@ def test_generic_login_denial(api, registration, connection):
     unknown = api("POST", "login", json=credentials)
     assert api("POST", "signup", json=registration).status_code == 201
     wrong = api("POST", "login", json={**credentials, "password": "wrong"})
-    with Session(connection, join_transaction_mode="create_savepoint") as db:
-        db.scalar(select(User)).is_active = False
-        db.commit()
+    user = connection.get_user_by_email(registration["email"])
+    connection.update_user(user.id, is_active=False)
     inactive = api("POST", "login", json=credentials)
     assert unknown.status_code == wrong.status_code == inactive.status_code == 401
     assert unknown.json() == wrong.json() == inactive.json()
@@ -143,13 +134,10 @@ def test_invalid_tokens(api):
 def test_account_rechecked(api, registration, connection):
     public = api("POST", "signup", json=registration).json()
     headers = {"Authorization": "Bearer " + issue_access_token(UUID(public["id"]))[0]}
-    with Session(connection, join_transaction_mode="create_savepoint") as db:
-        user = db.get(User, UUID(public["id"]))
-        user.is_active = False
-        db.commit()
-        assert api("GET", "me", headers=headers).status_code == 401
-        db.delete(user)
-        db.commit()
+    identity = UUID(public["id"])
+    connection.update_user(identity, is_active=False)
+    assert api("GET", "me", headers=headers).status_code == 401
+    connection.collection.delete_one({"_id": identity})
     assert api("GET", "me", headers=headers).status_code == 401
 
 

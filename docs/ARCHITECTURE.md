@@ -57,6 +57,12 @@ Career-CoPilot/
 ```
 Do not move files merely to match this proposal. Audit the repository, record actual paths, and agree changes before implementation.
 
+## Authentication persistence (Phase 6M)
+
+React calls FastAPI on port 8001. Only the backend reads `MONGODB_URI` and `MONGODB_DB_NAME`. In `backend/app/database/session.py` the FastAPI lifespan opens one pooled synchronous PyMongo client per process, pings the server and creates the unique email index before making the repository available. Startup and shutdown database work runs in a thread pool. Authentication endpoints are synchronous FastAPI handlers. The public health endpoint reports process liveness.
+
+`backend/app/database/models.py` validates user documents. `users.py` in the same directory owns inserts, lookups and updates. The `users` collection stores a standard BSON UUID in `_id`, full_name, lowercase normalized email, an Argon2id password_hash, is_active, and UTC created_at and updated_at dates. The native unique _id index and unique ascending `uq_users_email` index enforce identity. API consumers receive UUID strings, and the bearer subject remains the user's UUID. Existing agent contracts and data ownership continue to apply.
+
 ## Integration boundaries
 M2 returns StudentProfile and MarketResearchResult; M3 consumes these and returns SkillGapReport, LearningRoadmap and CareerReport. M1 integrates through a Python workflow entry point, not duplicated agents. API routes must follow existing conventions; proposed endpoints are in DATA_CONTRACTS.md. Frontend consumes only validated API responses.
 

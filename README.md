@@ -11,7 +11,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload --no-access-log
 ```
 
 The public liveness check is `GET /api/health`. It reports the API process status only. OpenAPI is available at `/openapi.json`, with interactive documentation at `/docs` and `/redoc`. The startup command disables raw access logs. The application logs response status codes.
@@ -24,7 +24,7 @@ npm.cmd ci
 npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open `http://127.0.0.1:5173`. Vite uses the local API at `http://127.0.0.1:8000/api` during development and same-origin `/api` in production. To override the base, copy `frontend/.env.example` to `frontend/.env.local`, set `VITE_API_BASE_URL` and restart or rebuild Vite. Vite variables are public.
+Open `http://127.0.0.1:5173`. Vite uses the local API at `http://127.0.0.1:8001/api` during development and same-origin `/api` in production. To override the base, copy `frontend/.env.example` to `frontend/.env.local`, set `VITE_API_BASE_URL` and restart or rebuild Vite. Vite variables are public.
 
 The backend reads `FRONTEND_ORIGINS` from the process environment at startup. The example file documents its format. By default, it accepts the localhost and 127.0.0.1 origins on port 5173. For a Vite server running on port 5197, run the following in the backend terminal before starting Uvicorn.
 
@@ -34,63 +34,20 @@ $env:FRONTEND_ORIGINS = 'http://127.0.0.1:5197,http://127.0.0.1:5173,http://loca
 
 To check connectivity from the Vite development page, run `import('/src/services/api.js').then(m => m.getHealth()).then(console.log)` in its browser console. To build the frontend, run `npm.cmd run build` from `frontend/`.
 
-### PostgreSQL setup on Windows
+### MongoDB Atlas setup
 
-From PowerShell, inspect the installed service and database inventory. PostgreSQL 18 is installed on this workstation. If stopped, an administrator can run `Start-Service postgresql-x64-18`.
+1. Create an Atlas deployment and a database user with read/write access to the project database. Allow the API host's outbound IP under Network Access.
+2. From the Atlas Drivers connection dialog, obtain the SRV URI. In `backend/`, copy `.env.example` to `.env` if that file is absent. Set `MONGODB_URI` privately, percent-encoding special characters in credentials, and set `MONGODB_DB_NAME=career_copilot`. Provision the existing `JWT_SECRET_KEY` privately. The process environment takes precedence over this file.
+3. From the backend directory run `.\.venv\Scripts\python.exe -m app.database.check`. A successful ping verifies reachability. Starting FastAPI also checks the unique email index. Database-dependent requests return 503 if initialization fails. Correct the configuration or index issue and restart.
+4. For integration tests set `TEST_MONGODB_URI` to a dedicated test deployment. Each test uses a fresh randomly named database. The test account needs permission to create those databases and indexes. The suite leaves synthetic databases on that deployment. Prefer a disposable local MongoDB instance for test runs.
 
-```powershell
-Set-Location D:\DEMO\backend
-$pgBin = 'C:\Program Files\PostgreSQL\18\bin'
-& "$pgBin\pg_isready.exe" -h localhost -p 5432
-& "$pgBin\psql.exe" -X -h localhost -U postgres -d postgres
-```
+Atlas setup reference: [Connect using a driver](https://www.mongodb.com/docs/atlas/driver-connection/).
 
-At the psql prompt run `\du` and `\l`. Reuse the assigned project role and database when present. For a fresh installation only, run each applicable command after confirming its target is absent. The password prompt avoids placing a password in SQL history.
+### Existing PostgreSQL installations
 
-```sql
-CREATE ROLE career_app LOGIN;
-\password career_app
-CREATE DATABASE career_copilot OWNER career_app;
-CREATE DATABASE career_copilot_test OWNER career_app;
-\q
-```
+Revision `0001_users` and its Alembic environment remain available under `backend/migrations/`. For historical inspection install `migrations/legacy/requirements.txt` in a separate environment and configure the original backend-only `DATABASE_URL`. The application uses MongoDB exclusively. See the Phase 6M entry in `docs/DEVELOPMENT_STATUS.md` before switching an installation with existing accounts.
 
-Set the URLs privately in the backend process environment. For the role and database names above, the following PowerShell prompts for the password and percent-encodes it. The service reads process variables directly. Replace the host, port and database names when using an existing deployment.
-
-```powershell
-$credential = Get-Credential -UserName career_app -Message 'PostgreSQL project role'
-$pgUser = [uri]::EscapeDataString($credential.UserName)
-$pgPassword = [uri]::EscapeDataString($credential.GetNetworkCredential().Password)
-$env:DATABASE_URL = "postgresql+psycopg://${pgUser}:${pgPassword}@localhost:5432/career_copilot"
-$env:TEST_DATABASE_URL = "postgresql+psycopg://${pgUser}:${pgPassword}@localhost:5432/career_copilot_test"
-Remove-Variable pgPassword,credential
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m app.database.check
-& "$pgBin\psql.exe" -X -h localhost -U career_app -d career_copilot
-```
-
-Inside psql use `\dn`, `SHOW search_path;` and `\dt *.*` to inspect existing schemas and tables. If present, inspect `\d+ users` and `SELECT version_num FROM alembic_version;`. Exit with `\q`. Review the migration and generated SQL.
-
-```powershell
-.\.venv\Scripts\python.exe -m alembic history
-.\.venv\Scripts\python.exe -m alembic current
-.\.venv\Scripts\python.exe -m alembic upgrade head --sql
-```
-
-For an empty project schema, apply the reviewed revision. For an existing users table or unfamiliar history, reconcile it with the owner before applying or stamping any revision.
-
-```powershell
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m alembic current
-.\.venv\Scripts\python.exe -m alembic check
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
-```
-
-Integration tests require a dedicated PostgreSQL test database with permission to create schemas. Each test migrates a new schema inside an outer transaction and rolls it back. Without TEST_DATABASE_URL, pytest explicitly skips these cases. The internal database check exits nonzero on failure. The public API liveness endpoint stays independent of PostgreSQL.
-## Backend authentication (Phase 6C)
-
-From the backend terminal, configure the Phase 6B PostgreSQL environment and inspect the intended database before applying revision `0001_users`. Run the internal database check and `alembic current` as described above. The API reads settings from its process environment.
+## Backend authentication
 
 For an isolated local run, generate a private signing key in the same PowerShell terminal. The assignment captures the generated value without printing it.
 
@@ -99,16 +56,16 @@ Set-Location D:\DEMO\backend
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 $env:JWT_SECRET_KEY = & .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
 $env:ACCESS_TOKEN_EXPIRE_MINUTES = '15'
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 For deployments, provision a stable, independently generated secret through backend secret management. All workers must use the same key. Rotation invalidates existing tokens. Use HTTPS outside local development.
 
 ### Swagger smoke test
 
-1. Open `http://127.0.0.1:8000/docs` against a migrated development database. Under Authentication, execute `POST /api/auth/signup` with JSON fields `full_name`, `email` and `password` using a synthetic email and a private passphrase. Expect 201 and four public user fields.
+1. Open `http://127.0.0.1:8001/docs` against a migrated development database. Under Authentication, execute `POST /api/auth/signup` with JSON fields `full_name`, `email` and `password` using a synthetic email and a private passphrase. Expect 201 and four public user fields.
 2. Execute `POST /api/auth/login` using the same email and password. Expect 200. Copy the returned access token privately.
 3. Use **Authorize** and enter only the token in the HTTPBearer field. Execute `GET /api/auth/me`; expect the registered user's public profile.
 4. Clear the bearer value with Swagger's **Logout** control and execute `/me` again; expect 401. An incorrect login password also gives 401. Swagger logout clears the local credential. An issued token otherwise expires according to its original lifetime.
 
-Run the backend suite with `TEST_DATABASE_URL` pointing to a dedicated test database using `.\.venv\Scripts\python.exe -m pytest -q --tb=line -p no:cacheprovider`. Tests generate their own signing keys. Current browser login/signup forms still use their Phase 5A adapters.
+Run the backend suite with `TEST_MONGODB_URI` pointing to a dedicated test deployment using `.\.venv\Scripts\python.exe -m pytest -q --tb=line -p no:cacheprovider`. Tests generate their own signing keys. The browser signup and login forms use these APIs. Signup returns to login, and the dashboard opens after /me verifies the token. Refreshing the page ends the in-memory session.

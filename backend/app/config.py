@@ -1,8 +1,10 @@
 import os
 from urllib.parse import urlsplit
 
-from sqlalchemy.engine import URL, make_url
-from sqlalchemy.exc import ArgumentError
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=False, interpolate=False)
 
 
 def frontend_origins() -> list[str]:
@@ -16,20 +18,3 @@ def frontend_origins() -> list[str]:
             raise ValueError("FRONTEND_ORIGINS requires comma-separated HTTP(S) origins")
         origins.append(origin)
     return origins
-
-
-class DatabaseConfigurationError(ValueError):
-    pass
-
-
-def database_url() -> URL:
-    value = os.environ.get("DATABASE_URL")
-    if not value:
-        raise DatabaseConfigurationError("Set DATABASE_URL in the backend process environment")
-    try:
-        url = make_url(value)
-        if url.drivername == "postgresql+psycopg" and url.host and url.database:
-            return url
-    except (ArgumentError, ValueError):
-        pass
-    raise DatabaseConfigurationError("DATABASE_URL requires a postgresql+psycopg URL with a host and database")

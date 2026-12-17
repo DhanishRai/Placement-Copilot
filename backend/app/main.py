@@ -2,7 +2,8 @@ import logging
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy.exc import OperationalError, TimeoutError as DatabaseTimeout
+from pymongo.errors import PyMongoError
+from .database.session import DatabaseUnavailable, database_lifespan
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -10,13 +11,13 @@ from .api.auth import router as auth_router
 from .auth.limits import LoginLimiter
 from .auth.security import AuthConfigurationError
 from .api.health import router
-from .config import DatabaseConfigurationError, frontend_origins
+from .config import frontend_origins
 
 logger = logging.getLogger("uvicorn.error")
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Career Co-Pilot API")
+    app = FastAPI(title="Career Co-Pilot API", lifespan=database_lifespan)
     app.include_router(router)
     app.include_router(auth_router)
     app.state.login_limiter = LoginLimiter()
@@ -30,7 +31,7 @@ def create_app() -> FastAPI:
         logger.error("Authentication service unavailable")
         return JSONResponse({"detail": "Service temporarily unavailable"}, status_code=503)
 
-    for error in (DatabaseConfigurationError, OperationalError, DatabaseTimeout, AuthConfigurationError):
+    for error in (DatabaseUnavailable, PyMongoError, AuthConfigurationError):
         app.add_exception_handler(error, unavailable)
 
     @app.middleware("http")

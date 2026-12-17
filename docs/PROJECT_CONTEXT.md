@@ -6,7 +6,7 @@ A multi-agent system for personalized career readiness for engineering students 
 
 ## Current status (reported by Member 1)
 - Clario-inspired landing page and login/signup UI completed (redesign phases 1–4).
-- The FastAPI foundation is available. Backend signup, login and current-user APIs use the approved Phase 6C bearer contract. React integration is pending Phase 6D.
+- The FastAPI foundation is available. Backend signup, login and current-user APIs use the approved Phase 6C bearer contract. The existing React integration has passed browser authentication checks against local MongoDB. Atlas deployment verification is pending.
 - The protected dashboard shell and overview are implemented. Analysis data integration is pending.
 - Member 2 and Member 3 implementation status is not yet verified.
 
@@ -16,7 +16,7 @@ A multi-agent system for personalized career readiness for engineering students 
 | Frontend | React, existing routing and CSS setup | Reported; inspect package.json |
 | Visual identity | Clario-inspired ivory/black, restrained electric blue/yellow; Epilogue and supplied pixel font | Agreed direction |
 | API | Python FastAPI | Agreed ownership/direction; inspect repository |
-| Database | PostgreSQL, SQLAlchemy, Psycopg 3 | PostgreSQL selected; synchronous foundation implemented in Phase 6B |
+| Database | MongoDB Atlas, synchronous PyMongo, Pydantic | Approved by Member 1 in Phase 6M; local MongoDB integration verified |
 | Authentication | Argon2id with pwdlib, HS256 JWT bearer with PyJWT | Approved for Phase 6C; 15-minute default access tokens |
 | Validation | Pydantic | Proposed shared contract implementation |
 | Resume | pdfplumber, python-docx | Proposed |

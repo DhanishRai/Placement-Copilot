@@ -4,43 +4,53 @@ import { authService } from '../services/auth'
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [restoreError, setRestoreError] = useState('')
+  const [session, setSession] = useState(null)
+  const [authenticating, setAuthenticating] = useState(false)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    let active = true
-    async function restore() {
-      try {
-        const currentUser = await authService.getCurrentUser()
-        if (active) setUser(currentUser)
-      } catch {
-        if (active) setRestoreError('Your session could not be checked. Sign in again or refresh to retry.')
-      } finally {
-        if (active) setLoading(false)
-      }
+    if (!session) return
+    function expire() {
+      if (Date.now() >= session.expiresAt) setSession(null)
     }
-    restore()
-    return () => { active = false }
-  }, [])
+    const timer = setTimeout(expire, Math.max(0, session.expiresAt - Date.now()))
+    window.addEventListener('focus', expire)
+    return () => { clearTimeout(timer); window.removeEventListener('focus', expire) }
+  }, [session])
 
-  async function authenticate(method, credentials) {
-    await method(credentials)
-    const currentUser = await authService.getCurrentUser()
-    if (!currentUser) throw new Error('A signed-in session could not be confirmed.')
-    setRestoreError('')
-    setUser(currentUser)
+  async function login(credentials, signal) {
+    setError('')
+    setAuthenticating(true)
+    try {
+      const started = Date.now()
+      const grant = await authService.login(credentials, signal)
+      const user = await authService.getCurrentUser(grant.access_token, signal)
+      signal?.throwIfAborted()
+      const expiresAt = started + grant.expires_in * 1000
+      if (Date.now() >= expiresAt) throw new Error('Your login expired. Please sign in again.')
+      setSession({ token: grant.access_token, user, expiresAt })
+    } catch (failure) {
+      if (!signal?.aborted) {
+        setSession(null)
+        setError(failure.message)
+      }
+      throw failure
+    } finally { setAuthenticating(false) }
   }
 
-  async function logout() {
-    await authService.logout()
-    setUser(null)
+  async function getCurrentUser() {
+    if (!session) return null
+    try {
+      return await authService.getCurrentUser(session.token)
+    } catch (failure) {
+      if (failure.status === 401) setSession(current => current === session ? null : current)
+      throw failure
+    }
   }
 
   return <AuthContext.Provider value={{
-    user, loading, restoreError, logout,
-    login: credentials => authenticate(authService.login, credentials),
-    signup: credentials => authenticate(authService.signup, credentials),
+    user: session?.user ?? null, authenticating, error, login, getCurrentUser,
+    signup: authService.signup, logout: () => setSession(null),
   }}>{children}</AuthContext.Provider>
 }
 

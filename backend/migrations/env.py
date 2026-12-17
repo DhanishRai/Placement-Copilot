@@ -1,8 +1,8 @@
 from alembic import context
 from sqlalchemy.exc import OperationalError
 
-from app.database.models import Base
-from app.database.session import get_engine
+from migrations.legacy.models import Base
+from migrations.legacy.session import get_engine
 
 
 def migrate(connection):

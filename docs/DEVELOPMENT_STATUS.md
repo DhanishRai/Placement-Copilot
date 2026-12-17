@@ -1,13 +1,13 @@
 # Development status
-Last updated: 2026-12-16 | Member 1 verified through Phase 6C on isolated PostgreSQL. Other member entries retain their baseline status.
+Last updated: 2026-12-17 | Member 1 verified Phase 6M on isolated local MongoDB databases. Other member entries retain their baseline status.
 
 | Member | Phase | Status |
 |---|---|---|
 | 1 | Landing page redesign and design system | Completed |
 | 1 | Login/signup UI | Completed |
 | 1 | Backend audit / FastAPI foundation | Phase 6A completed |
-| 1 | Database and real authentication | Phase 6C backend API verified on isolated PostgreSQL; project database configuration and React integration pending |
-| 1 | Protected routes and dashboard | Phases 5A?5C delivered routing, shell and overview; real sign-in still blocked |
+| 1 | Database and real authentication | Phase 6M persistence and existing React integration verified locally; Atlas verification pending |
+| 1 | Protected routes and dashboard | Protected shell and overview verified with real API login |
 | 1 | Resume upload API and report UI | Pending |
 | 1 | Final system integration | Pending |
 | 2 | Audit and shared contracts | Pending confirmation |
@@ -53,13 +53,33 @@ PostgreSQL is selected. The existing Windows PostgreSQL 18 service accepts conne
 - Verified on a disposable PostgreSQL 18 cluster: SELECT 1, migration head, no metadata drift, and 36 passing backend tests. Command in backend: .\.venv\Scripts\python.exe -m pytest -q --tb=line -p no:cacheprovider. Two warnings involved FastAPI telemetry deprecation and a deliberately different JWT algorithm in a negative test. Live HTTP verification served Swagger, registered two simultaneous requests for the same synthetic email (201 and 409), logged in, returned the public user with a valid bearer and rejected an unauthenticated request. Frontend regression command from root: npm.cmd --prefix frontend run build (passed).
 - The intended project database URL and signing environment were not supplied to this process. Project deployment still needs provisioning, migration inspection and private configuration. Phase 6D must replace the React placeholder adapters, route a successful signup to login, and implement memory-only bearer handling and reauthentication after expiry/reload. Persistent remember-me, token refresh, password reset and server-side token revocation are outside the approved Phase 6C contract.
 
+## Member 1 - Phase 6D (2026-12-17)
+
+The existing login/signup forms now use the Phase 6C JSON APIs. Signup sends full_name, email and password, waits for HTTP 201 and shows confirmation on /login. Login sends email and password, then confirms the bearer with GET /api/auth/me before /dashboard opens. The API service maps full_name to the profile menu's fullName. AuthProvider holds the verified identity and token in memory, with basic expiry and local logout. The unavailable auth stubs were removed. The isolated development dashboard preview retains its own route.
+
+- Local Vite origin: http://127.0.0.1:5173. FastAPI origin: http://127.0.0.1:8001. VITE_API_BASE_URL accepts the server origin or a base ending in /api. Production defaults to same-origin /api. Native Fetch handles JSON, optional bearer credentials, cancellation and a 15-second timeout. Existing CORS configuration passed health and OPTIONS checks.
+- Files: frontend/src/services/api.js, frontend/src/services/auth.js, frontend/src/auth/AuthProvider.jsx, frontend/src/auth/AuthBoundary.jsx, frontend/src/components/auth/AuthForm.jsx, frontend/.env.example, README.md and this status entry. No dependency, database schema or backend contract changes.
+- Browser tests used the actual signup/login controls, FastAPI and an isolated PostgreSQL 18 cluster. Verified invalid email, short password, confirmation mismatch, signup (201), duplicate registration (409), redirected success feedback, wrong and unknown credentials (401), failed-network feedback, rejected bearer at /me (401), login and /me (200), authenticated profile name, navigation to settings and guest redirect after reload. Observed request field names and bearer transport without printing credentials. Two UI registrations persisted across the two browser runs; data was removed with the temporary cluster. The first test harness counted preflight as a JSON submission; the corrected full run passed.
+- Backend regression: 36 passed, two pre-existing warnings, using python -m pytest -q --tb=line -p no:cacheprovider against isolated PostgreSQL. Frontend: npm.cmd --prefix frontend run build passed.
+- Deployment blocker: DATABASE_URL and JWT_SECRET_KEY were absent from this environment; end-to-end verification used private temporary settings. Start the project backend from its configured terminal on port 8001. Phase 6E can refine expiry/401 handling as additional protected services come online and revisit the session experience. Refresh requires login again; local logout discards the in-memory credential. Persistent remember-me and password reset remain unavailable.
+
+## Member 1 - Phase 6M (2026-12-17)
+
+- Replaced the SQLAlchemy request session, PostgreSQL user model and Psycopg error handling in the active FastAPI backend. A lifespan-managed PyMongo client and a Pydantic-validated repository serve signup, login and current-user lookup. The public fields, routes, generic credential errors, Argon2id, login limiter, HS256 signing and in-memory browser token lifecycle are preserved.
+- Runtime dependencies added: pymongo 4.20.3 and python-dotenv 1.2.4. SQLAlchemy, Psycopg and Alembic are retained exclusively in the optional legacy migration manifest. Revision 0001_users is preserved.
+- Updated backend app/config.py, app/main.py, app/api/auth.py, app/database/{models,session,check}.py, tests/{conftest,test_auth,test_database}.py, migrations/env.py, .env.example and requirements.txt. Added app/database/users.py and migrations/legacy/{config.py,models.py,session.py,requirements.txt}. Updated README.md and the shared project context, architecture and development status. Phase 6M made no frontend changes.
+- Verified local database ping; backend pytest: 29 passed, 2 warnings (FastAPI telemetry deprecation and the intentional wrong-algorithm JWT test). Tests cover document validation, unique normalized email, database failure, API liveness, authentication and reopening the application. A separate real-process restart test returned the same public profile with the original bearer and accepted a fresh login.
+- Headless Edge against the running React app and FastAPI on port 8001 verified validation, signup 201, duplicate 409, invalid login 401, successful login 200, rejected and accepted /me, dashboard identity, navigation and refresh. Vite production build passed (1,626 modules). Tests used synthetic identities in separate local databases.
+- Atlas credentials were unavailable. Follow README.md to configure backend/.env, then repeat the ping and a synthetic signup/login/me against an Atlas development database. Retain the existing signing key for any continuing deployment.
+- The project PostgreSQL credentials and account inventory were unavailable. Historical disposable test accounts do not establish the contents of the project database. Before production cutover, inspect its schema and account count read-only with the owner and verify a restorable backup. Obtain explicit approval before transferring any accounts. If needed, reconcile normalized email collisions, copy UUIDs, hashes, activity and UTC timestamps into a separate target, compare counts and IDs, test sign-in, and coordinate a write freeze and rollback window. The old database and its migration history were left in place.
+
 ## Shared blockers
 
 Shared agent schemas, LLM and job provider need team approval. Member 2 and Member 3 implementation status remains pending confirmation.
 
 ## Immediate next steps
 
-Member 1 configures the project database and coordinates Phase 6D frontend integration. M2/M3 audit owned modules and agree shared interfaces with M1 before implementation. M2 and M3 can use validated synthetic fixtures to develop independently. Do not wait for live provider access to test pure logic.
+Member 1 configures the persistent backend environment and reviews session lifecycle in Phase 6E. M2/M3 audit owned modules and agree shared interfaces with M1 before implementation. M2 and M3 can use validated synthetic fixtures to develop independently. Do not wait for live provider access to test pure logic.
 
 ## Phase update template (append after each phase)
 ```text
