@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 460">
+  <defs>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#190c25"/></pattern>
+  </defs>
+  <g stroke="#190c25" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Orbiting pen marks and four-point stars -->
+    <path fill="#faf34d" d="M95 72q2 25 22 29-20 4-22 29-3-25-22-29 20-5 22-29Z"/>
+    <path fill="#fff" d="M412 258q2 18 17 21-15 4-18 20-2-17-15-21 14-3 16-20Z"/>
+    <path fill="none" d="m381 83 9-14m4 25 16-6M83 277l-13 4m19 8-9 10"/>
+    <ellipse cx="264" cy="392" rx="132" ry="11" fill="url(#dots)" stroke="none"/>
+    <!-- Rubber-hose arms, legs and shoes -->
+    <path d="M160 205q-61 9-54 46m244-54q39 0 50-53M209 289q6 35-19 61m87-56q-5 41 20 64" fill="none" stroke-width="20"/>
+    <path fill="#fff" d="M99 239q12-7 19 6l-1 11q7 8 2 16-6 7-12-2-5 6-11 1-10 0-11-10-1-9 8-16Z"/>
+    <path fill="#fff" d="M386 154q-6-6-8-16l-7-13q-4-11 4-12 5-1 14 12l-4-24q-1-11 7-10 6 0 11 25l4-26q2-9 9-6 6 3 0 32l9-18q4-7 10-3 6 4-8 32 10-7 14-1 4 7-13 20-17 14-24 13Z"/>
+    <path d="m385 150 24 10-5 10-25-10Z" fill="#e0d7ed"/>
+    <g fill="#f6f2fa">
+      <path d="M176 336q11 9 25 3l10 24q-3 16-35 20l-45 3q-12-1-9-12 4-16 22-20 15-3 32-18Z"/>
+      <path d="M282 344q13 5 25-5l14 15q28-6 45 12 11 13-3 18-40 12-77 1-12-6-4-41Z"/>
+    </g>
+    <g fill="#b8a3dd"><path d="M122 374q31 7 88-13l2 11q-28 18-84 17-10-3-6-15Z"/><path d="M280 374q45 13 88-1l1 11q-33 17-86 4-6-3-3-14Z"/></g>
+    <path d="m157 350 13 9m-24-4 12 8m161-8-7 10m20-10-7 11" fill="none" stroke-width="3"/>
+    <!-- Three-quarter CRT housing -->
+    <g transform="rotate(-8 248 209)">
+      <path fill="#9980bf" d="m311 107 38 18q9 4 9 18l-4 126q-1 13-13 19l-29 13-15-27Z"/>
+      <path fill="url(#dots)" stroke="none" d="m318 249 36-13-2 37-40 25Z"/>
+      <path fill="#d1b9f0" d="M141 118q1-15 19-16l143-2q19 0 20 15l-1 165q0 18-18 19l-145-1q-20 0-20-20Z"/>
+      <path fill="#aa91cc" d="M153 131q1-13 13-14l129-1q15 0 15 14l-1 91q0 12-14 13l-130 1q-13-1-13-15Z"/>
+      <path fill="#190c25" d="M161 135q0-9 12-10l118-1q10 0 10 12l-1 80q0 9-11 10l-116 1q-13 0-13-12Z"/>
+      <g fill="#9af51b" stroke="none">
+        <rect x="190" y="148" width="15" height="28" rx="7"/><rect x="250" y="148" width="15" height="28" rx="7"/>
+        <path d="M201 185q29 13 57-1-10 32-35 25-16-5-22-24Z"/>
+      </g>
+      <path fill="none" stroke="#887399" stroke-width="2.5" d="m171 144 11-11m-10 19 7-7"/>
+      <path d="M158 253h66v7h-66Z" fill="#190c25"/>
+      <circle cx="294" cy="257" r="8" fill="#9af51b"/>
+      <path d="M158 278h25m7 0h5m138-121 15-6m-15 15 15-6m-15 15 15-6m-15 15 15-6" fill="none" stroke-width="3"/>
+      <path d="m228 103 1-28 17-7" fill="none"/><circle cx="250" cy="65" r="8" fill="#e83ae9"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+Example Student
+
+Education
+B.E. in Artificial Intelligence and Machine Learning
+Expected graduation: 2028
+CGPA: 8.75/10
+
+Technical Skills
+Python, SQL, Pandas, OpenCV, C++
+
+Projects
+Developed a student performance analysis system using Python and Pandas.
+Led a team of four developers.
+
+Certifications
+Introduction to Python
