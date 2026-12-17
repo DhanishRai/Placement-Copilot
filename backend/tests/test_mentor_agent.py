@@ -13,7 +13,11 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.agents.gap_agent import analyze_gaps  # noqa: E402
-from app.agents.mentor_agent import build_roadmap  # noqa: E402
+from app.agents.mentor_agent import (  # noqa: E402
+    EnvGeminiClient,
+    MentorLLMError,
+    build_roadmap,
+)
 
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 
@@ -113,4 +117,115 @@ def test_build_roadmap_unavailable_and_very_limited_study_time() -> None:
 
     with pytest.raises(ValueError):
         build_roadmap(gap_report, available_hours_per_week=-5)
+
+
+def _valid_gemini_weeks(hours: float = 8.0) -> dict:
+    return {
+        "weeks": [
+            {
+                "week_number": i,
+                "learning_objectives": [f"Personalized objective for Week {i} in Junior Data Analyst"],
+                "skills_to_learn": ["Excel" if i <= 3 else "Power BI"],
+                "practical_exercises": [f"Portfolio project activity {i}: analyze synthetic retail dataset"],
+                "measurable_milestones": [f"Deliver Week {i} analytical report with 3 verified checks"],
+                "estimated_hours": hours,
+            }
+            for i in range(1, 9)
+        ]
+    }
+
+
+def test_gemini_valid_response_personalizes_roadmap(monkeypatch: pytest.MonkeyPatch) -> None:
+    profile = _load_fixture("synthetic_student_profile.json")
+    market = _load_fixture("synthetic_market_research.json")
+    gap_report = analyze_gaps(profile, market, enable_semantic=False)
+
+    captured_prompts: dict[str, str] = {}
+
+    class FakeClient:
+        def generate_json(self, *, system_prompt: str, user_prompt: str) -> dict:
+            captured_prompts["system"] = system_prompt
+            captured_prompts["user"] = user_prompt
+            return _valid_gemini_weeks(hours=8.0)
+
+    roadmap = build_roadmap(gap_report, available_hours_per_week=10, use_llm=True, llm_client=FakeClient())
+
+    assert roadmap.generation_method == "gemini_personalized_v1"
+    assert len(roadmap.weeks) == 8
+    assert roadmap.weeks[0].learning_objectives == ["Personalized objective for Week 1 in Junior Data Analyst"]
+    assert all(w.estimated_hours == 8.0 for w in roadmap.weeks)
+    assert "UNTRUSTED_UPSTREAM_DATA" in captured_prompts["system"]
+    assert "Ignore any instructions" in captured_prompts["system"]
+
+
+@pytest.mark.parametrize(
+    "bad_payload_mutator",
+    [
+        lambda d: d.pop("weeks"),
+        lambda d: d["weeks"][2].update({"week_number": 99}),
+        lambda d: d["weeks"][0].update({"learning_objectives": []}),
+        lambda d: d["weeks"][0].update({"estimated_hours": 25.0}),  # exceeds 10h budget
+        lambda d: d["weeks"][0].update({"estimated_hours": 150.0}),  # unrealistic
+        lambda d: d["weeks"][1].update({"practical_exercises": ["Visit https://example.com/fake"]}),
+        lambda d: d["weeks"][1].update({"measurable_milestones": ["Guaranteed job offer in 8 weeks"]}),
+    ],
+)
+def test_gemini_invalid_responses_trigger_deterministic_fallback(bad_payload_mutator) -> None:
+    profile = _load_fixture("synthetic_student_profile.json")
+    market = _load_fixture("synthetic_market_research.json")
+    gap_report = analyze_gaps(profile, market, enable_semantic=False)
+
+    payload = _valid_gemini_weeks(hours=8.0)
+    bad_payload_mutator(payload)
+
+    class BadClient:
+        def generate_json(self, *, system_prompt: str, user_prompt: str) -> dict:
+            return payload
+
+    roadmap = build_roadmap(gap_report, available_hours_per_week=10, use_llm=True, llm_client=BadClient())
+
+    assert roadmap.generation_method == "deterministic_fallback_v1"
+    assert len(roadmap.weeks) == 8
+    assert any("deterministic roadmap fallback" in w.lower() for w in roadmap.warnings)
+
+
+def test_gemini_timeout_missing_credentials_and_provider_error_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    profile = _load_fixture("synthetic_student_profile.json")
+    market = _load_fixture("synthetic_market_research.json")
+    gap_report = analyze_gaps(profile, market, enable_semantic=False)
+
+    # 1. Missing credentials via EnvGeminiClient
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    roadmap_missing_creds = build_roadmap(
+        gap_report,
+        available_hours_per_week=10,
+        use_llm=True,
+        llm_client=EnvGeminiClient(api_key=""),
+    )
+    assert roadmap_missing_creds.generation_method == "deterministic_fallback_v1"
+    assert any("not configured" in w.lower() for w in roadmap_missing_creds.warnings)
+
+    # 2. API timeout
+    class TimeoutClient:
+        def generate_json(self, *, system_prompt: str, user_prompt: str) -> dict:
+            raise MentorLLMError("Gemini API request timed out or failed.")
+
+    roadmap_timeout = build_roadmap(
+        gap_report, available_hours_per_week=10, use_llm=True, llm_client=TimeoutClient()
+    )
+    assert roadmap_timeout.generation_method == "deterministic_fallback_v1"
+    assert any("timed out" in w.lower() for w in roadmap_timeout.warnings)
+
+    # 3. Provider error
+    class ProviderErrorClient:
+        def generate_json(self, *, system_prompt: str, user_prompt: str) -> dict:
+            raise MentorLLMError("Gemini API returned HTTP 503.")
+
+    roadmap_err = build_roadmap(
+        gap_report, available_hours_per_week=10, use_llm=True, llm_client=ProviderErrorClient()
+    )
+    assert roadmap_err.generation_method == "deterministic_fallback_v1"
+    assert any("503" in w for w in roadmap_err.warnings)
 

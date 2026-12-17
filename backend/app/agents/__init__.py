@@ -8,14 +8,20 @@ from app.agents.gap_agent import (
     analyze_gaps,
 )
 from app.agents.mentor_agent import (
+    EnvGeminiClient,
     LearningRoadmap,
+    LLMJsonClient,
+    MentorLLMError,
     RoadmapWeek,
     build_roadmap,
 )
 
 __all__ = [
     "DOCUMENTED_PREREQUISITES",
+    "EnvGeminiClient",
+    "LLMJsonClient",
     "LearningRoadmap",
+    "MentorLLMError",
     "PrioritizationConfig",
     "RoadmapWeek",
     "SkillGapReport",
