@@ -1,13 +1,17 @@
-﻿import CareerIntro from '../components/landing/CareerIntro'
+import { useRef } from 'react'
+import CareerIntro from '../components/landing/CareerIntro'
 import { ProblemStatement, CoreFeatures, Collaboration, Benefits } from '../components/landing/CareerStory'
 import HowItWorks from '../components/landing/HowItWorks'
 import ResumePreview from '../components/landing/ResumePreview'
 import { CareerFAQ, FinalCTA, CareerFooter } from '../components/landing/ClosingSections'
+import { useLandingMotion } from '../animations/useLandingMotion'
 import '../styles/landing.css'
 import '../styles/preview.css'
 
 export default function LandingPage() {
-  return <div className="px-system"><main id="home">
+  const rootRef = useRef(null)
+  useLandingMotion(rootRef)
+  return <div className="px-system" ref={rootRef}><main id="home">
     <CareerIntro />
     <div className="career-editorial px-shell">
       <ProblemStatement />
@@ -17,7 +21,10 @@ export default function LandingPage() {
       <ResumePreview />
       <Benefits />
       <CareerFAQ />
-      <FinalCTA />
     </div>
-  </main><CareerFooter /></div>
+    <div className="career-closing px-grid">
+      <FinalCTA />
+      <CareerFooter />
+    </div>
+  </main></div>
 }

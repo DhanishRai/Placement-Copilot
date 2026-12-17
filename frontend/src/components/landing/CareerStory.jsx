@@ -1,4 +1,4 @@
-﻿import { ScanText, Telescope, ListFilter, Route } from 'lucide-react'
+import { ScanText, Telescope, ListFilter, Route, FileText, Sparkles } from 'lucide-react'
 import PixelMark from '../ui/PixelMark'
 
 const features = [
@@ -16,25 +16,81 @@ export function ProblemStatement() {
 }
 
 export function CoreFeatures() {
-  return <section className="feature-section" id="features" aria-labelledby="features-title">
-    <h2 id="features-title">YOUR CAREER PARTNER,<br />NOT JUST A TOOL.</h2>
-    <ul className="feature-deck">{features.map(([Icon, title, copy]) =>
-      <li key={title}><Icon aria-hidden="true" strokeWidth={1.5} /><h3>{title}</h3><p>{copy}</p></li>)}</ul>
+  return <section className="feature-section px-grid" id="features" aria-labelledby="features-title">
+    <h2 id="features-title">
+      Y<b className="px-lemon">O</b>UR CAREER <b className="px-lemon">PA</b>RTNER,<br />
+      NOT JUST A T<b className="px-blue">O</b>O<b className="px-blue">L</b>.
+    </h2>
+    <div className="feature-stage">
+      <div className="feature-cluster feature-cluster--tr" aria-hidden="true">
+        <span className="fc-lg fc-lemon" /><span className="fc-md fc-blue" /><span className="fc-sm fc-lemon" />
+        <span className="fc-xs fc-blue" /><span className="fc-xs fc-lemon" /><span className="fc-sm fc-blue" />
+      </div>
+      <div className="feature-cluster feature-cluster--bl" aria-hidden="true">
+        <span className="fc-lg fc-lemon" /><span className="fc-md fc-blue" /><span className="fc-sm fc-lemon" />
+        <span className="fc-xs fc-blue" /><span className="fc-xs fc-lemon" /><span className="fc-sm fc-blue" />
+      </div>
+      <ul className="feature-deck">{features.map(([Icon, title, copy]) =>
+        <li key={title}>
+          <span className="feature-badge" aria-hidden="true"><Icon strokeWidth={1.75} /></span>
+          <div><h3>{title}</h3><p>{copy}</p></div>
+        </li>)}</ul>
+    </div>
   </section>
 }
 
+const hubNodes = [
+  { side: 'left', slot: 'top', Icon: FileText, label: 'Resume Input' },
+  { side: 'left', slot: 'mid', Icon: ScanText, label: 'Profiler Agent' },
+  { side: 'left', slot: 'bot', Icon: Telescope, label: 'Market Research' },
+  { side: 'right', slot: 'top', Icon: Sparkles, label: 'Skill Matching' },
+  { side: 'right', slot: 'mid', Icon: ListFilter, label: 'Gap Analysis' },
+  { side: 'right', slot: 'bot', Icon: Route, label: '8-Week Roadmap' },
+]
+
 export function Collaboration() {
-  return <section className="editorial-split" aria-labelledby="platform-heading">
-    <div><h2 id="platform-heading">FOUR AGENTS.<br />ONE CAREER GOAL.</h2>
-      <p>Each agent answers a different question about your preparation. Together, their findings connect your resume to a plan for one target role.</p></div>
-    <figure className="agent-figure">
-      <div className="agent-map px-grid" role="img" aria-label="Conceptual role map connecting the Profiler, Market Research, Gap Analysis and Mentor agents to Career Co-Pilot">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M25 18V34H50V66H25V82 M75 18V34H50 M50 66H75V82" fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" /></svg>
-        {['Profiler Agent','Market Research Agent','Gap Analysis Agent','Mentor Agent'].map(name => <span key={name}>{name}</span>)}
-        <b><PixelMark />Career Co-Pilot</b>
+  return <section className="circuit-section px-grid" aria-labelledby="platform-heading">
+    <div className="circuit-head">
+      <h2 id="platform-heading">
+        F<b className="px-lemon">O</b>UR AGEN<b className="px-blue">T</b>S.<br />
+        ONE C<b className="px-blue">A</b>REER G<b className="px-lemon">O</b>AL.
+      </h2>
+      <p>Each agent answers a different question about your preparation. Together, their findings connect your resume to a plan for one target role.</p>
+    </div>
+
+    <div className="circuit-stage" role="img" aria-label="Circuit diagram connecting Resume Input, Profiler Agent, Market Research, Skill Matching, Gap Analysis and 8-Week Roadmap to the Career Co-Pilot hub">
+      <svg className="circuit-wires" viewBox="0 0 1000 420" preserveAspectRatio="none" aria-hidden="true">
+        {/* Left 3 traces */}
+        <path d="M235 88 H365 L445 190 H465" />
+        <path d="M125 210 H465" />
+        <path d="M265 332 H375 L445 230 H465" />
+        {/* Right 3 traces */}
+        <path d="M765 88 H635 L555 190 H535" />
+        <path d="M875 210 H535" />
+        <path d="M735 332 H625 L555 230 H535" />
+      </svg>
+
+      {/* Scattered pixel specks */}
+      <span className="circuit-speck speck-1" aria-hidden="true" />
+      <span className="circuit-speck speck-2" aria-hidden="true" />
+      <span className="circuit-speck speck-3" aria-hidden="true" />
+      <span className="circuit-speck speck-4" aria-hidden="true" />
+      <span className="circuit-speck speck-5" aria-hidden="true" />
+      <span className="circuit-speck speck-6" aria-hidden="true" />
+      <span className="circuit-speck speck-7" aria-hidden="true" />
+      <span className="circuit-speck speck-8" aria-hidden="true" />
+
+      <div className="circuit-hub" title="Career Co-Pilot">
+        <PixelMark />
       </div>
-      <figcaption>Conceptual role map. The five steps below show the planned execution order.</figcaption>
-    </figure>
+
+      {hubNodes.map(({ side, slot, Icon, label }) => (
+        <div key={label} className={`circuit-node circuit-node--${side}-${slot}`} title={label}>
+          <span className="circuit-tile"><Icon aria-hidden="true" strokeWidth={1.75} /></span>
+          <span className="circuit-label">{label}</span>
+        </div>
+      ))}
+    </div>
   </section>
 }
 
