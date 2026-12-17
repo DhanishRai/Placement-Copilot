@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -9,15 +10,22 @@ from fastapi.responses import JSONResponse
 
 from .api.auth import router as auth_router
 from .auth.limits import LoginLimiter
-from .auth.security import AuthConfigurationError
+from .auth.security import AuthConfigurationError, token_settings
 from .api.health import router
 from .config import frontend_origins
 
 logger = logging.getLogger("uvicorn.error")
 
 
+@asynccontextmanager
+async def lifespan(app):
+    token_settings()
+    async with database_lifespan(app):
+        yield
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Career Co-Pilot API", lifespan=database_lifespan)
+    app = FastAPI(title="Career Co-Pilot API", lifespan=lifespan)
     app.include_router(router)
     app.include_router(auth_router)
     app.state.login_limiter = LoginLimiter()

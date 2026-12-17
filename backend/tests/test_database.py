@@ -1,4 +1,5 @@
 import asyncio
+import secrets
 from datetime import timedelta
 from uuid import UUID
 
@@ -28,7 +29,8 @@ def test_repository(connection):
     assert connection.get_user_by_id(user.id).email == "test@example.org"
 
 
-def test_lifespan_restart(test_database):
+def test_lifespan_restart(test_database, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", secrets.token_urlsafe(32))
     async def verify():
         app = create_app()
         identity = None
@@ -45,6 +47,7 @@ def test_lifespan_restart(test_database):
 
 
 def test_unavailable_backend(monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", secrets.token_urlsafe(32))
     monkeypatch.setenv("MONGODB_URI", "mongodb://127.0.0.1:1")
     monkeypatch.setenv("MONGODB_DB_NAME", "career_test_unavailable")
 

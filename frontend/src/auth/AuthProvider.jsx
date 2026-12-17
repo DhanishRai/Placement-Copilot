@@ -1,4 +1,4 @@
-﻿import { createContext, useContext, useEffect, useState } from 'react'
+﻿import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { authService } from '../services/auth'
 
 const AuthContext = createContext(null)
@@ -38,19 +38,19 @@ export function AuthProvider({ children }) {
     } finally { setAuthenticating(false) }
   }
 
-  async function getCurrentUser() {
+  const getCurrentUser = useCallback(async (signal) => {
     if (!session) return null
     try {
-      return await authService.getCurrentUser(session.token)
+      return await authService.getCurrentUser(session.token, signal)
     } catch (failure) {
       if (failure.status === 401) setSession(current => current === session ? null : current)
       throw failure
     }
-  }
+  }, [session])
 
   return <AuthContext.Provider value={{
     user: session?.user ?? null, authenticating, error, login, getCurrentUser,
-    signup: authService.signup, logout: () => setSession(null),
+    signup: authService.signup, logout: () => { setSession(null); setError('') },
   }}>{children}</AuthContext.Provider>
 }
 

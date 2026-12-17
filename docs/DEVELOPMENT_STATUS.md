@@ -1,5 +1,5 @@
 # Development status
-Last updated: 2026-12-17 | Member 1 verified Phase 6M on isolated local MongoDB databases. Other member entries retain their baseline status.
+Last updated: 2026-12-18 | Member 1 verified Phase 6E using isolated local MongoDB databases. Other member entries retain their baseline status.
 
 | Member | Phase | Status |
 |---|---|---|
@@ -72,6 +72,15 @@ The existing login/signup forms now use the Phase 6C JSON APIs. Signup sends ful
 - Headless Edge against the running React app and FastAPI on port 8001 verified validation, signup 201, duplicate 409, invalid login 401, successful login 200, rejected and accepted /me, dashboard identity, navigation and refresh. Vite production build passed (1,626 modules). Tests used synthetic identities in separate local databases.
 - Atlas credentials were unavailable. Follow README.md to configure backend/.env, then repeat the ping and a synthetic signup/login/me against an Atlas development database. Retain the existing signing key for any continuing deployment.
 - The project PostgreSQL credentials and account inventory were unavailable. Historical disposable test accounts do not establish the contents of the project database. Before production cutover, inspect its schema and account count read-only with the owner and verify a restorable backup. Obtain explicit approval before transferring any accounts. If needed, reconcile normalized email collisions, copy UUIDs, hashes, activity and UTC timestamps into a separate target, compare counts and IDs, test sign-in, and coordinate a write freeze and rollback window. The old database and its migration history were left in place.
+
+## Member 1 - Phase 6E (2026-12-18)
+
+- Audited local main at ef69c80. The working tree was clean at the start. Existing behavior includes JSON login followed by bearer verification at /api/auth/me, pending form feedback, an in-memory identity and credential, a local expiry timer, guest and dashboard guards, and browser logout. Workspace components own their user-specific view state and unmount on logout. The development-only preview uses its own route.
+- Added a cancellable /me check before rendering each protected destination and on window focus. A 401 clears the corresponding session. A network/service error hides the workspace and offers retry. Logout also clears the provider error. FastAPI lifespan now validates the existing signing key and lifetime before opening MongoDB, with configuration errors identifying only the setting.
+- Files changed: frontend/src/auth/{AuthBoundary,AuthProvider}.jsx, backend/app/main.py, backend/app/auth/security.py, backend/tests/{test_auth,test_database}.py and docs/DEVELOPMENT_STATUS.md. No dependency, API contract, environment variable, route or database configuration changes.
+- Existing backend suite plus missing-key startup regression: 30 passed, 2 warnings in 13.13s against isolated local MongoDB. Warnings were FastAPI telemetry deprecation and the intentional wrong-algorithm JWT fixture. Tests included missing, expired, malformed and incorrectly signed tokens, inactive/deleted accounts, and the original rate limit. Frontend production build passed (1,632 modules).
+- Headless Edge used isolated Vite/FastAPI servers and real MongoDB. A fresh synthetic account completed four successful logins, four protected navigations, three logout/back cycles, and an authenticated refresh returning to login. A signed-out direct settings URL redirected to login. A second browser run verified retry after a failed /me request, rejection on focus after account deactivation, and rejection on navigation after deletion. A separate two-process Uvicorn check verified the same bearer/profile and a new successful login after a server restart. Atlas was not used for these automated checks.
+- Session limits: refresh discards the bearer and requires login. Logout clears the current browser session. A previously issued token remains usable until expiry while its account remains active. Secure restoration across reload would require a separately approved backend mechanism, for example a revocable server-side session with a Secure, HttpOnly, SameSite cookie and appropriate CSRF protection. Phase 6E implements no persistent credential or new session endpoint.
 
 ## Shared blockers
 

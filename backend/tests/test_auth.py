@@ -69,6 +69,18 @@ def test_bad_settings(configured, monkeypatch, setting, value):
         token_settings()
 
 
+def test_missing_key_stops_startup(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    app = create_app()
+
+    async def start():
+        async with app.router.lifespan_context(app):
+            pytest.fail("Startup accepted a missing signing key")
+
+    with pytest.raises(AuthConfigurationError, match="JWT_SECRET_KEY"):
+        asyncio.run(start())
+
+
 def test_signup_login_and_me(api, registration, connection):
     response = api("POST", "signup", json=registration)
     assert response.status_code == 201

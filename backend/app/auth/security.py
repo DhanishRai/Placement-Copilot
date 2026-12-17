@@ -35,11 +35,16 @@ def token_settings() -> tuple[bytes, int]:
     encoded = os.environ.get("JWT_SECRET_KEY", "")
     try:
         key = base64.b64decode(encoded + "=" * (-len(encoded) % 4), altchars=b"-_", validate=True)
-        minutes = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
     except (ValueError, binascii.Error):
-        raise AuthConfigurationError from None
-    if len(key) < 32 or len(set(key)) < 8 or not 1 <= minutes <= 60:
-        raise AuthConfigurationError
+        raise AuthConfigurationError("JWT_SECRET_KEY must be a valid base64url signing key") from None
+    if len(key) < 32 or len(set(key)) < 8:
+        raise AuthConfigurationError("JWT_SECRET_KEY is missing or does not meet the signing key policy")
+    try:
+        minutes = int(os.environ.get("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
+    except ValueError:
+        raise AuthConfigurationError("ACCESS_TOKEN_EXPIRE_MINUTES must be an integer from 1 to 60") from None
+    if not 1 <= minutes <= 60:
+        raise AuthConfigurationError("ACCESS_TOKEN_EXPIRE_MINUTES must be an integer from 1 to 60")
     return key, minutes * 60
 
 
