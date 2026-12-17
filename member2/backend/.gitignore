@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+# Keep local resume documents and generated temporary artifacts out of version control.
+*.pdf
+*.docx
+*.tmp
+*.temp
+.env.*
+!*.example

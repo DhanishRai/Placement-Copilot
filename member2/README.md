@@ -1,0 +1,1 @@
+This project is a placement copilot with multi agents that extracts the user's current status and skill and then checks the market needs and then compares it. And then it provides a complete roadmap for the user to develop or match hte industry level skillset.

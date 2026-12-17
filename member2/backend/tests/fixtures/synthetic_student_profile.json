@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1",
+  "education": [
+    {
+      "degree": "B.E. in Artificial Intelligence and Machine Learning",
+      "institution": null,
+      "graduation_year": 2028,
+      "cgpa": 8.75,
+      "cgpa_scale": 10.0
+    }
+  ],
+  "technical_skills": [
+    {"name": "Python", "evidence": "using Python and Pandas", "origin": "explicit"},
+    {"name": "Pandas", "evidence": "using Python and Pandas", "origin": "explicit"}
+  ],
+  "soft_skills": [
+    {"name": "Leadership", "evidence": "Led a team of four developers.", "origin": "inferred"}
+  ],
+  "projects": ["Student performance analysis system using Python and Pandas."],
+  "certifications": ["Introduction to Python"],
+  "internships": [],
+  "work_experience": [],
+  "warnings": []
+}
