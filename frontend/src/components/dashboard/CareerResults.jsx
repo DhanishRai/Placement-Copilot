@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { CircleHelp, ExternalLink } from 'lucide-react'
 import './career-results.css'
 
@@ -305,13 +305,24 @@ function WeeklyAssessment({ analysisId, weekNumber, modules = [], getAssessment,
 function Roadmap({ roadmap, plan, analysisId, progress = [], onSaveProgress, getAssessment, getAttempt, submitAssessment }) {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [optimisticDone, setOptimisticDone] = useState(() => new Set(progress.filter(item => item.completed).map(item => item.task_key)))
+  const [selectedWeek, setSelectedWeek] = useState(() => plan?.weeks?.[0]?.week_number || 1)
+  const [showAllWeeks, setShowAllWeeks] = useState(false)
+
+  useEffect(() => {
+    setOptimisticDone(new Set(progress.filter(item => item.completed).map(item => item.task_key)))
+  }, [progress])
+
   const weeks = roadmap.weeks || []
-  const done = new Set(progress.filter(item => item.completed).map(item => item.task_key))
+  const done = optimisticDone
   const sections = [['objective', 'learning_objectives', 'Learning objectives'], ['exercise', 'practical_exercises', 'Practical exercises'], ['milestone', 'measurable_milestones', 'Milestones']]
+
   async function toggle(taskKey, completed) {
     if (saving) return
+    const previous = new Set(done)
     const next = new Set(done)
     completed ? next.add(taskKey) : next.delete(taskKey)
+    setOptimisticDone(next)
     const taskStates = weeks.flatMap((week, weekIndex) => sections.flatMap(([kind, field]) => (week[field] || []).map((_, taskIndex) => {
       const key = `w${weekIndex + 1}:${kind}:${taskIndex + 1}`
       return { task_key: key, completed: next.has(key) }
@@ -321,57 +332,121 @@ function Roadmap({ roadmap, plan, analysisId, progress = [], onSaveProgress, get
     try {
       await onSaveProgress?.(analysisId, { roadmap_version: 'roadmap-v1', completed_tasks: taskStates })
     } catch {
+      setOptimisticDone(previous)
       setSaveError('Learning progress could not be saved. Your previous saved progress is unchanged.')
     } finally { setSaving(false) }
   }
+
   async function togglePlan(taskKey, completed) {
     if (saving) return
+    const previous = new Set(done)
     const next = new Set(done)
     completed ? next.add(taskKey) : next.delete(taskKey)
+
+    for (const week of plan?.weeks || []) {
+      for (const module of week.modules || []) {
+        const modReq = [`${module.id}:exercise`, ...(module.concepts || []).map(c => `${module.id}:concept:${c.id}`)]
+        if (modReq.length && modReq.every(k => next.has(k))) next.add(`${module.id}:module`)
+        else next.delete(`${module.id}:module`)
+      }
+      const weekMods = (week.modules || []).map(m => `${m.id}:module`)
+      if (weekMods.length && weekMods.every(k => next.has(k))) next.add(`w${week.week_number}:week`)
+      else next.delete(`w${week.week_number}:week`)
+    }
+
+    setOptimisticDone(next)
     const moduleId = taskKey.split(':')[0]
-    const states = planTaskStates(plan, progress).map(item => item.task_key === taskKey ? { ...item, completed } : item)
+    const states = planTaskStates(plan, [...next].map(task_key => ({ task_key, completed: true })))
     setSaving(true)
     setSaveError('')
     try {
       await onSaveProgress?.(analysisId, { plan_version: plan.plan_version, completed_tasks: states, last_accessed_module: moduleId })
-    } catch { setSaveError('Learning progress could not be saved. Your previous saved progress is unchanged.') }
-    finally { setSaving(false) }
+    } catch {
+      setOptimisticDone(previous)
+      setSaveError('Learning progress could not be saved. Your previous saved progress is unchanged.')
+    } finally { setSaving(false) }
   }
-  if (plan?.weeks?.length) return <section className="cr-section cr-learning-plan" id="roadmap"><header><h2>Your learning roadmap</h2><p>This plan follows the priorities in your report. Mark each activity when you finish it; your learning progress is separate from your resume skill coverage.</p></header>
-    {plan.weeks.map(week => {
-      const weekKey = `w${week.week_number}:week`
-      const required = week.modules.flatMap(module => [`${module.id}:exercise`, ...module.concepts.map(concept => `${module.id}:concept:${concept.id}`)])
-      const weekPercent = required.length ? Math.round(required.filter(key => done.has(key)).length / required.length * 100) : 0
-      return <article className="cr-learning-week" key={week.week_number}>
-        <header><div><p className="cr-eyebrow">Week {week.week_number}</p><h3>Your goal this week</h3><p>{friendlyRoadmapText(week.objective)}</p></div><span>{done.has(weekKey) ? 'Completed' : `${weekPercent}% complete`}</span></header>
-        <div className="cr-week-progress"><span style={{ width: `${done.has(weekKey) ? 100 : weekPercent}%` }} /></div>
-      <div className="cr-learning-modules">{week.modules.map(module => {
-          const moduleKey = `${module.id}:module`
-          const exerciseKey = `${module.id}:exercise`
-          const prerequisite = prerequisiteNote(module.objective)
-          return <article className="cr-learning-module" id={module.id} key={module.id}>
-            <header><div><p className="cr-eyebrow">{module.estimated_hours == null ? 'Hours not set' : `${module.estimated_hours} hours in your weekly plan`}</p><h4>{module.title}</h4><h5>What you’ll learn</h5><p>{moduleObjective(module.objective)}</p></div><span>{done.has(moduleKey) ? 'Complete' : 'In progress'}</span></header>
-            {prerequisite && <aside className="cr-prerequisite"><strong>Before you get started</strong><p>Review {prerequisite} first. This will make the next topic easier to follow.</p></aside>}
-            <h5>Concepts to explore</h5>
-            <ul>{module.concepts.map(concept => { const key = `${module.id}:concept:${concept.id}`; return <li key={key}><label><input type="checkbox" checked={done.has(key)} disabled={!analysisId || !onSaveProgress || saving} onChange={event => togglePlan(key, event.target.checked)} /><span><strong>{concept.title}</strong><small>{friendlyRoadmapText(concept.guidance)}</small></span></label></li> })}</ul>
-            <div className="cr-learning-resources"><h5>Recommended tutorials</h5>{module.resources.map(resource => <a key={resource.url} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.kind === 'youtube_search' ? `Find ${module.title} tutorials on YouTube · look for official or educational channels` : resource.label}</a>)}</div>
-            <label className="cr-exercise-check"><input type="checkbox" checked={done.has(exerciseKey)} disabled={!analysisId || !onSaveProgress || saving} onChange={event => togglePlan(exerciseKey, event.target.checked)} /><span><strong>Try it yourself</strong><small>{friendlyRoadmapText(module.practical_exercise)}</small></span></label>
-            <button type="button" className="cr-module-access" disabled={!analysisId || !onSaveProgress} onClick={() => onSaveProgress(analysisId, { plan_version: plan.plan_version, completed_tasks: planTaskStates(plan, progress), last_accessed_module: module.id })}>Continue this module</button>
-          </article>
-        })}</div>
-        {(roadmap.weeks?.find(item => item.week_number === week.week_number)?.measurable_milestones || []).length > 0 && <div className="cr-learning-goal"><h4>Your learning goal</h4><ul>{roadmap.weeks.find(item => item.week_number === week.week_number).measurable_milestones.map((item, index) => <li key={`${week.week_number}-goal-${index}`}>{friendlyRoadmapText(item)}</li>)}</ul></div>}
-        <WeeklyAssessment analysisId={analysisId} weekNumber={week.week_number} modules={week.modules} getAssessment={getAssessment} getAttempt={getAttempt} submitAssessment={submitAssessment} />
-      </article>
-    })}
-  </section>
+
+  if (plan?.weeks?.length) {
+    const allRequired = plan.weeks.flatMap(week => week.modules.flatMap(module => [`${module.id}:exercise`, ...module.concepts.map(concept => `${module.id}:concept:${concept.id}`)]))
+    const overallDone = allRequired.filter(key => done.has(key)).length
+    const overallPercent = allRequired.length ? Math.round(overallDone / allRequired.length * 100) : 0
+    const visibleWeeks = showAllWeeks ? plan.weeks : plan.weeks.filter(w => w.week_number === selectedWeek)
+
+    return <section className="cr-section cr-learning-plan" id="roadmap">
+      <header className="cr-learning-hero px-grid">
+        <div>
+          <p className="cr-eyebrow">8-Week Structured Plan · {roadmap.available_hours_per_week == null ? 'Self-paced' : `${roadmap.available_hours_per_week} hrs / week`}</p>
+          <h2>Your learning roadmap</h2>
+          <p>This plan follows the priorities in your report. Mark each activity when you finish it; your learning progress is separate from your resume skill coverage.</p>
+        </div>
+        <div className="cr-learning-overall">
+          <strong>{overallPercent}%</strong>
+          <span>{overallDone} / {allRequired.length} tasks done</span>
+          <div className="cr-week-progress" aria-hidden="true"><span style={{ width: `${overallPercent}%` }} /></div>
+        </div>
+      </header>
+
+      <nav className="cr-week-tabs" aria-label="Select roadmap week">
+        {plan.weeks.map(week => {
+          const req = week.modules.flatMap(m => [`${m.id}:exercise`, ...m.concepts.map(c => `${m.id}:concept:${c.id}`)])
+          const pct = req.length ? Math.round(req.filter(k => done.has(k)).length / req.length * 100) : 0
+          const active = !showAllWeeks && selectedWeek === week.week_number
+          return <button key={week.week_number} type="button" className={active ? 'cr-week-tab cr-week-tab--active' : 'cr-week-tab'} onClick={() => { setShowAllWeeks(false); setSelectedWeek(week.week_number) }}>
+            <span>W{week.week_number}</span>
+            <small>{pct === 100 ? 'Done' : `${pct}%`}</small>
+          </button>
+        })}
+        <button type="button" className={showAllWeeks ? 'cr-week-tab cr-week-tab--active' : 'cr-week-tab'} onClick={() => setShowAllWeeks(v => !v)}>
+          <span>All</span>
+          <small>{plan.weeks.length} wks</small>
+        </button>
+      </nav>
+
+      {saveError && <p role="alert" className="cr-save-error">{saveError}</p>}
+
+      {visibleWeeks.map(week => {
+        const weekKey = `w${week.week_number}:week`
+        const required = week.modules.flatMap(module => [`${module.id}:exercise`, ...module.concepts.map(concept => `${module.id}:concept:${concept.id}`)])
+        const weekPercent = required.length ? Math.round(required.filter(key => done.has(key)).length / required.length * 100) : 0
+        return <article className="cr-learning-week" key={week.week_number}>
+          <header>
+            <div><p className="cr-eyebrow">Week {week.week_number}</p><h3>Your goal this week</h3><p>{friendlyRoadmapText(week.objective)}</p></div>
+            <span className={done.has(weekKey) || weekPercent === 100 ? 'cr-status-pill cr-status-pill--done' : 'cr-status-pill'}>{done.has(weekKey) || weekPercent === 100 ? 'Completed' : `${weekPercent}% complete`}</span>
+          </header>
+          <div className="cr-week-progress"><span style={{ width: `${done.has(weekKey) ? 100 : weekPercent}%` }} /></div>
+          <div className="cr-learning-modules">{week.modules.map(module => {
+            const moduleKey = `${module.id}:module`
+            const exerciseKey = `${module.id}:exercise`
+            const prerequisite = prerequisiteNote(module.objective)
+            const isComplete = done.has(moduleKey)
+            return <article className="cr-learning-module" id={module.id} key={module.id}>
+              <header>
+                <div><p className="cr-eyebrow">{module.estimated_hours == null ? 'Hours not set' : `${module.estimated_hours} hours in your weekly plan`}</p><h4>{module.title}</h4><h5>What you’ll learn</h5><p>{moduleObjective(module.objective)}</p></div>
+                <span className={isComplete ? 'cr-status-pill cr-status-pill--done' : 'cr-status-pill'}>{isComplete ? 'Complete' : 'In progress'}</span>
+              </header>
+              {prerequisite && <aside className="cr-prerequisite"><strong>Before you get started</strong><p>Review {prerequisite} first. This will make the next topic easier to follow.</p></aside>}
+              <h5>Concepts to explore</h5>
+              <ul>{module.concepts.map(concept => { const key = `${module.id}:concept:${concept.id}`; const checked = done.has(key); return <li key={key} className={checked ? 'cr-task-done' : ''}><label><input type="checkbox" checked={checked} disabled={!analysisId || !onSaveProgress} onChange={event => togglePlan(key, event.target.checked)} /><span><strong>{concept.title}</strong><small>{friendlyRoadmapText(concept.guidance)}</small></span></label></li> })}</ul>
+              <div className="cr-learning-resources"><h5>Recommended tutorials</h5>{module.resources.map(resource => <a key={resource.url} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.kind === 'youtube_search' ? `Find ${module.title} tutorials on YouTube · look for official or educational channels` : resource.label}</a>)}</div>
+              <label className={`cr-exercise-check${done.has(exerciseKey) ? ' cr-task-done' : ''}`}><input type="checkbox" checked={done.has(exerciseKey)} disabled={!analysisId || !onSaveProgress} onChange={event => togglePlan(exerciseKey, event.target.checked)} /><span><strong>Try it yourself</strong><small>{friendlyRoadmapText(module.practical_exercise)}</small></span></label>
+              <button type="button" className="cr-module-access" disabled={!analysisId || !onSaveProgress} onClick={() => onSaveProgress(analysisId, { plan_version: plan.plan_version, completed_tasks: planTaskStates(plan, [...done].map(task_key => ({ task_key, completed: true }))), last_accessed_module: module.id })}>Continue this module</button>
+            </article>
+          })}</div>
+          {(roadmap.weeks?.find(item => item.week_number === week.week_number)?.measurable_milestones || []).length > 0 && <div className="cr-learning-goal"><h4>Your learning goal</h4><ul>{roadmap.weeks.find(item => item.week_number === week.week_number).measurable_milestones.map((item, index) => <li key={`${week.week_number}-goal-${index}`}>{friendlyRoadmapText(item)}</li>)}</ul></div>}
+          <WeeklyAssessment analysisId={analysisId} weekNumber={week.week_number} modules={week.modules} getAssessment={getAssessment} getAttempt={getAttempt} submitAssessment={submitAssessment} />
+        </article>
+      })}
+    </section>
+  }
   return <section className="cr-section" id="roadmap"><h2>Learning roadmap</h2>
     <p>Your study time: {roadmap.available_hours_per_week == null ? 'You have not set a weekly study budget.' : `${roadmap.available_hours_per_week} hours per week`}</p>
     {analysisId && <p>{done.size} learning tasks completed</p>}
-    {saveError && <p role="alert">{saveError}</p>}
+    {saveError && <p role="alert" className="cr-save-error">{saveError}</p>}
     {weeks.length ? <ol className="cr-weeks">{weeks.map((week, index) => <li key={week.week_number ?? index}><details open={index === 0}>
       <summary><span className="cr-week-number">Week {week.week_number ?? index + 1}</span><strong>{week.skills_to_learn?.join(', ') || week.learning_objectives?.[0] || 'Learning and practice'}</strong><span>{roadmap.available_hours_per_week == null ? 'Not specified' : `${week.estimated_hours ?? roadmap.available_hours_per_week} hours`}</span></summary>
       <List title="What you’ll learn" items={week.skills_to_learn} render={friendlyRoadmapText} />
-      {sections.map(([kind, field, label]) => week[field]?.length > 0 && <div className="cr-task-group" key={field}><h3>{{ objective: 'What you’ll learn', exercise: 'Try it yourself', milestone: 'Your learning goal' }[kind] || label}</h3>{week[field].map((task, taskIndex) => { const key = `w${index + 1}:${kind}:${taskIndex + 1}`; return <label className="cr-task" key={key}><input type="checkbox" checked={done.has(key)} disabled={!analysisId || !onSaveProgress || saving} onChange={event => toggle(key, event.target.checked)} /><span>{friendlyRoadmapText(task)}</span></label> })}</div>)}
+      {sections.map(([kind, field, label]) => week[field]?.length > 0 && <div className="cr-task-group" key={field}><h3>{{ objective: 'What you’ll learn', exercise: 'Try it yourself', milestone: 'Your learning goal' }[kind] || label}</h3>{week[field].map((task, taskIndex) => { const key = `w${index + 1}:${kind}:${taskIndex + 1}`; return <label className="cr-task" key={key}><input type="checkbox" checked={done.has(key)} disabled={!analysisId || !onSaveProgress} onChange={event => toggle(key, event.target.checked)} /><span>{friendlyRoadmapText(task)}</span></label> })}</div>)}
     </details></li>)}</ol> : <p>No roadmap weeks were returned.</p>}
   </section>
 }
