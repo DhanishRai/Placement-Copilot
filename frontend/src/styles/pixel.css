@@ -57,6 +57,13 @@ body { margin: 0; background: var(--surface); color: var(--text); font-family: v
 .px-swatch { height: 4rem; border: var(--border-thin); margin-bottom: var(--space-2); }
 .px-samples code { display: block; }
 .px-controls { justify-content: flex-start; align-items: end; }
+@keyframes dsPageEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-page-transition { animation: dsPageEnter .24s cubic-bezier(.22, 1, .36, 1) both; }
+}
 @media (max-width: 48rem) {
   .px-specimen { grid-template-columns: 1fr; }
   .px-glyph { min-height: 8rem; }

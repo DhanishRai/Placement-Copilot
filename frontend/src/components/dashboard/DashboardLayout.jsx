@@ -59,9 +59,11 @@ export default function DashboardLayout({ preview = false }) {
       session={session} openSidebar={() => drawer.current.showModal()} />
       <main className="ds-content">
         {error && <p role="alert">{error}</p>}
-        <Outlet context={{ base, preview, analysisResult, setAnalysisResult, analysisHistory, setAnalysisHistory,
-          getAnalysis, saveLearningProgress, getLearningPlan, getWeeklyAssessment, getAssessmentAttempt,
-          submitWeeklyAssessment, updateLearningJourney }} />
+        <div className="ds-page-transition" key={pathname}>
+          <Outlet context={{ base, preview, analysisResult, setAnalysisResult, analysisHistory, setAnalysisHistory,
+            getAnalysis, saveLearningProgress, getLearningPlan, getWeeklyAssessment, getAssessmentAttempt,
+            submitWeeklyAssessment, updateLearningJourney }} />
+        </div>
       </main>
     </div>
   </div>

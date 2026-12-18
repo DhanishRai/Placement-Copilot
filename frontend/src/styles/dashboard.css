@@ -43,6 +43,13 @@
 .ds-toggle { display: none; }
 .ds-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; height: 100dvh; max-height: none; width: min(18rem,90vw); padding: 0; border: 0; }
 .ds-drawer::backdrop { background: #10101047; }
+@keyframes dsPageEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-page-transition { animation: dsPageEnter .24s cubic-bezier(.22, 1, .36, 1) both; }
+}
 @media (width < 48rem) {
   .ds-layout { display: block; }
   .ds-desktop { display: none; }

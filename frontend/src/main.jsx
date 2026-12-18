@@ -32,7 +32,8 @@ function AppRoutes() {
     const name = pathname === '/login' ? 'Login' : pathname === '/signup' ? 'Sign Up' : pathname.startsWith('/dashboard') ? 'Dashboard' : ''
     document.title = name ? name + ' | Career Co-Pilot' : 'AI Placement & Career Co-Pilot'
   }, [pathname, search])
-  return <Routes>
+  const routeKey = pathname.startsWith('/dashboard') ? '/dashboard' : pathname
+  return <div className="ds-page-transition" key={routeKey}><Routes>
     <Route path="/" element={<LandingPage/>}/>
     <Route path="/foundation" element={<FoundationPage/>}/>
     <Route element={<AuthBoundary guestOnly/>}>
@@ -46,7 +47,7 @@ function AppRoutes() {
     </Route>
     {import.meta.env.DEV && <Route path="/dashboard/preview" element={<DashboardLayout preview/>}>{dashboardRoutes}</Route>}
     <Route path="*" element={<LandingPage/>}/>
-  </Routes>
+  </Routes></div>
 }
 
 createRoot(document.getElementById('root')).render(<StrictMode><BrowserRouter><AuthProvider><AppRoutes/></AuthProvider></BrowserRouter></StrictMode>)
