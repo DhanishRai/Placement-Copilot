@@ -138,6 +138,13 @@ $env:MONGODB_DB_NAME = 'career_test_c2_suite'
 - Imported all 41 canonical app Python files and verified resolved file paths; the member trees were absent from the interpreter search path. Compared all 28 non-overlapping copied runtime files and all 10 fixtures byte-for-byte with their respective originals, including the repaired graph. With dotenv loading disabled in the startup probe, actual existing local JWT configuration, a separate loopback test database, and both provider keys absent, FastAPI completed lifespan startup, health returned 200 and unauthenticated /me returned 401. Frontend command from frontend: `npm.cmd run build`, passed, 1,632 modules, 4.74 s.
 - Pending for later review: extraction argument conversion, field and provenance mappings, async agent calls from the sync graph, provider-error translation, shared schema approval and sample-size policy. The default profiler/market lookup paths remain deliberately unwired. The live market-agent error, Gemini/JSearch verification, optional real embeddings and production analysis endpoints remain open. Empty market results and upstream failures remain separate. No live provider calls, model downloads, shared-contract changes or end-to-end production analysis were part of this phase.
 
+## Member 1 - Phase 6I-C2 security remediation and commit (2026-12-18)
+
+- User confirmed private JWT secret rotation and successful login after backend restart. The checked-in former JWT example value matched the local backend setting in a value-redacted comparison. backend/.env.example now has an empty JWT_SECRET_KEY. Local backend/.env was not modified.
+- Verified backend/.env is ignored by Git and is not tracked. The example contains blank JWT, Gemini and JSearch credential fields; MongoDB uses username/password/cluster placeholders.
+- Old-token rejection was not tested because no pre-rotation test token was available. Treating the old secret as exposed remains appropriate because it appeared in tracked history. Rotation is confirmed by the user, not independently checked against external deployments.
+- Reviewed all 72 Phase 6I-C2 files and the final diff. Staged and committed only the approved backend consolidation, tests, requirement/example and three documentation files. Phase 6I-C2 local commit: 68f14ba (feat(auth): JWT rotation). No push or history rewrite occurred. At report time main is 11 commits ahead of cached origin/main. The working tree is clean.
+
 ## Shared blockers
 
 Shared agent schemas, LLM and job provider need team approval. Member 2 and Member 3 implementation status remains pending confirmation.
