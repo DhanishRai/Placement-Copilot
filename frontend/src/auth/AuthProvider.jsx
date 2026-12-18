@@ -68,10 +68,16 @@ export function AuthProvider({ children }) {
   const getLatestAnalysis = useCallback((signal) => session ? getApiJson('analysis/latest', { token: session.token, signal }) : Promise.resolve({ analysis: null }), [session])
   const getAnalysis = useCallback((id, signal) => session ? getApiJson(`analysis/history/${id}`, { token: session.token, signal }) : Promise.reject(new Error('Please sign in again.')), [session])
   const saveLearningProgress = useCallback((analysisId, body, signal) => session ? putAuthenticatedJson(`analysis/${analysisId}/progress`, session.token, body, signal) : Promise.reject(new Error('Please sign in again.')), [session])
+  const getLearningPlan = useCallback((id, signal) => session ? getApiJson(`analysis/history/${id}/learning-plan`, { token: session.token, signal }) : Promise.reject(new Error('Please sign in again.')), [session])
+  const updateLearningJourney = useCallback((id, body, signal) => session ? putAuthenticatedJson(`analysis/history/${id}/learning-progress`, session.token, body, signal) : Promise.reject(new Error('Please sign in again.')), [session])
+  const getWeeklyAssessment = useCallback((id, week, signal) => session ? getApiJson(`analysis/history/${id}/assessments/${week}`, { token: session.token, signal }) : Promise.reject(new Error('Please sign in again.')), [session])
+  const getAssessmentAttempt = useCallback((id, week, attemptId, signal) => session ? getApiJson(`analysis/history/${id}/assessments/${week}/attempts/${attemptId}`, { token: session.token, signal }) : Promise.reject(new Error('Please sign in again.')), [session])
+  const submitWeeklyAssessment = useCallback((id, week, body, signal) => session ? postAuthenticatedJson(`analysis/history/${id}/assessments/${week}`, session.token, signal, body, 45000) : Promise.reject(new Error('Please sign in again.')), [session])
 
   return <AuthContext.Provider value={{
     user: session?.user ?? null, authenticating, error, login, getCurrentUser,
     signup: authService.signup, requestAnalysis, getSavedAnalyses, getLatestAnalysis, getAnalysis, saveLearningProgress,
+    getLearningPlan, updateLearningJourney, getWeeklyAssessment, getAssessmentAttempt, submitWeeklyAssessment,
     logout: () => { setSession(null); setError('') },
   }}>{children}</AuthContext.Provider>
 }

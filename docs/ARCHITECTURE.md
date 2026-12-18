@@ -100,6 +100,12 @@ Validate actual uploads and enforce agreed size limits; never execute document c
 
 The existing FastAPI application mounts authenticated `POST /api/analysis` and `POST /api/analysis/demo`. The live route validates multipart PDF/DOCX input and external-processing consent before calling `run_career_workflow_async`, then uses the validated report serializer. Live market analysis stays operator-gated. Demo is disabled by default (`CAREER_DEMO_ENABLED=true`) and injects fictional inputs into the canonical workflow without provider calls. Reports are not persisted.
 
-## Proposed persistent analysis and learning progress design
+## Persistent analysis and learning progress
 
 The existing FastAPI lifespan will expose repositories backed by the same pooled PyMongo database used by authentication. `career_analyses` stores immutable successful live reports per authenticated user; `learning_progress` stores task completion keyed by owner, analysis UUID, roadmap version and server-derived task key. The raw resume is discarded after workflow processing; only its filename may be stored. Synthetic demo reports remain session-only. Authenticated history/latest/detail/progress operations always scope MongoDB filters to `current_user.id`; frontend-supplied owner identifiers are not trusted. Live API response shape remains the existing envelope, and persistence must succeed before returning success.
+
+## Structured learning journey
+
+`backend/app/learning/plan.py` creates a validated additive plan from the saved Mentor roadmap and serialized gap/profile data. It makes no provider call. The plan lives beside the report in `career_analyses.learning_plan`; legacy rows are backfilled once with a conditional update. Mentor week and prerequisite ordering are preserved. Each module has concept guidance, an exercise, weekly-budget allocation, and a clearly labelled YouTube search link; the system does not invent specific video metadata. Assessments are generated and persisted with the plan. Read routes strip answer keys and explanations; FastAPI validates complete submissions, calculates results and records immutable attempts.
+
+`learning_progress` stores explicit concept/exercise/module/week completion states under `(user_id, analysis_id, plan_version, task_key)`. Module and week states are derived and persisted from child tasks. `learning_journeys` stores last accessed module and atomic per-week attempt sequence. `learning_assessment_attempts` stores submitted answers and review results. Every query is scoped to the authenticated user and analysis. React retrieves report, plan and progress after sign-in. The approved in-memory token means refresh requires login; saved learning state loads after login.

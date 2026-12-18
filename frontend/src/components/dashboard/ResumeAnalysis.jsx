@@ -16,7 +16,7 @@ function checkFile(file) {
 
 export default function ResumeAnalysis({ base, result, onResult, onHistory }) {
   const navigate = useNavigate()
-  const { requestAnalysis, getLatestAnalysis, getSavedAnalyses } = useAuth()
+  const { requestAnalysis, getLatestAnalysis, getSavedAnalyses, getLearningPlan } = useAuth()
   const input = useRef(null)
   const [file, setFile] = useState(null)
   const [role, setRole] = useState('')
@@ -64,10 +64,15 @@ export default function ResumeAnalysis({ base, result, onResult, onHistory }) {
         const latest = await getLatestAnalysis()
         const saved = latest.analysis
         if (!saved) throw new Error('The analysis completed but its saved report could not be retrieved. Please refresh your dashboard.')
-        const history = await getSavedAnalyses().catch(() => ({ analyses: [] }))
+        const [history, learning] = await Promise.all([
+          getSavedAnalyses().catch(() => ({ analyses: [] })),
+          getLearningPlan(saved.analysis_id),
+        ])
         onResult({ execution_mode: 'live', data_mode: saved.market_data_mode,
           analysis_id: saved.analysis_id, created_at: saved.created_at,
-          report: saved.report, progress: saved.progress || [] })
+          report: saved.report, progress: saved.progress || [], learning_plan: learning.plan,
+          learning_progress: learning.progress || [], last_accessed_module: learning.last_accessed_module,
+          assessment_summaries: learning.assessment_summaries || [] })
         onHistory?.(history.analyses || [])
       } else onResult(response)
       navigate(base + '/results')

@@ -97,5 +97,41 @@
 .cr-warnings { border-top: 1px solid #c8c8c0; padding: 1rem 0; }
 .cr-warnings summary { cursor: pointer; font-weight: 600; }
 .cr-list a { color: #0101ff; text-decoration: underline; margin-left: .4rem; }
+.cr-learning-week { margin-top: 1rem; padding: 1rem; border: 1px solid #d0d0ca; background: white; }
+.cr-learning-week > header, .cr-learning-module > header, .cr-week-assessment-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+.cr-learning-week > header h3 { max-width: 62ch; font-size: 1rem; }
+.cr-learning-week > header > span, .cr-learning-module > header > span { color: #62625e; font-size: .78rem; white-space: nowrap; }
+.cr-week-progress { height: .4rem; margin: .7rem 0 1rem; background: #e7e7e0; }
+.cr-week-progress > span { display: block; height: 100%; background: #0101ff; }
+.cr-learning-modules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.cr-learning-module { min-width: 0; padding: .9rem; border: 1px solid #deded7; background: #fdfbee; overflow-wrap: anywhere; }
+.cr-learning-module h4 { font-size: 1rem; }
+.cr-learning-module header p:last-child { color: #62625e; font-size: .83rem; line-height: 1.45; }
+.cr-learning-module h5 { margin-top: .85rem; font-size: .86rem; }
+.cr-learning-module ul { padding: 0; list-style: none; }
+.cr-learning-module li { padding: .45rem 0; border-bottom: 1px solid #e2e2db; }
+.cr-learning-module li label, .cr-exercise-check { display: flex; align-items: flex-start; gap: .55rem; }
+.cr-learning-module li input, .cr-exercise-check input { margin-top: .2rem; flex: none; }
+.cr-learning-module li span, .cr-exercise-check span { display: grid; gap: .2rem; }
+.cr-learning-module li small, .cr-exercise-check small { color: #62625e; font-size: .78rem; line-height: 1.45; }
+.cr-learning-resources { display: grid; gap: .25rem; }
+.cr-learning-resources a { color: #0101ff; font-size: .8rem; }
+.cr-exercise-check { margin-top: .8rem; padding-top: .7rem; border-top: 1px solid #d0d0ca; }
+.cr-module-access, .cr-week-assessment button, .cr-quiz button, .cr-quiz-result button { margin-top: .75rem; padding: .55rem .75rem; border: 1px solid #101010; background: #e7eb1b; font-weight: 600; cursor: pointer; }
+.cr-week-assessment { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid #d0d0ca; }
+.cr-week-assessment-head h3 { font-size: .95rem; }
+.cr-week-assessment-head p, .cr-attempt-history { color: #62625e; font-size: .78rem; }
+.cr-attempt-history { padding-left: 1.2rem; }
+.cr-attempt-history li { padding: .3rem 0; }
+.cr-attempt-history button { margin-left: .45rem; color: #0101ff; background: transparent; border: 0; text-decoration: underline; cursor: pointer; }
+.cr-quiz fieldset { margin: .8rem 0; padding: .75rem; border: 1px solid #deded7; }
+.cr-quiz legend { font-size: .88rem; font-weight: 650; }
+.cr-quiz fieldset > small { color: #62625e; }
+.cr-quiz label { display: flex; gap: .5rem; padding: .35rem 0; font-size: .83rem; }
+.cr-quiz-result { margin-top: .8rem; }
+.cr-quiz-result > article { padding: .7rem 0; border-bottom: 1px solid #deded7; }
+.cr-quiz-result h5 { font-size: .84rem; }
+.cr-quiz-result p { margin-top: .25rem; color: #62625e; font-size: .8rem; line-height: 1.45; }
+@media (max-width: 48rem) { .cr-learning-modules { grid-template-columns: 1fr; } .cr-learning-week > header, .cr-learning-module > header { flex-direction: column; } }
 @media (max-width: 38rem) { .cr-facts { grid-template-columns: 1fr; } }
 @media (max-width: 38rem) { .cr-demand-label { flex-direction: column; gap: .2rem; } }

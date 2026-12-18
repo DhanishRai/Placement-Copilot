@@ -60,13 +60,34 @@ function CurrentReport({ report, base }) {
   const roadmap = report.roadmap || {}
   const priorities = [...(gaps.missing_skills || []), ...(gaps.partial_skills || [])]
     .sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0)).slice(0, 3)
-  const allTasks = (roadmap.weeks || []).flatMap((week, wi) => ['learning_objectives', 'practical_exercises', 'measurable_milestones'].flatMap(field => (week[field] || []).map((_, ti) => `w${wi+1}:${({learning_objectives:'objective',practical_exercises:'exercise',measurable_milestones:'milestone'})[field]}:${ti+1}`)))
-  const completed = new Set((report.__progress || []).filter(item => item.completed).map(item => item.task_key))
-  const taskGroups = [['objective', 'learning_objectives'], ['exercise', 'practical_exercises'], ['milestone', 'measurable_milestones']]
-  const nextTask = (roadmap.weeks || []).flatMap((week, wi) => taskGroups.flatMap(([kind, field]) => (week[field] || []).map((task, ti) => ({ task, week: week.week_number || wi + 1, key: `w${wi+1}:${kind}:${ti+1}` }))))
-    .find(item => !completed.has(item.key))
-  const currentWeek = nextTask?.week || roadmap.weeks?.at(-1)?.week_number || roadmap.weeks?.length || 1
-  const progressPercent = allTasks.length ? Math.round(completed.size / allTasks.length * 100) : 0
+  const plan = report.__learning_plan
+  const journeyProgress = report.__learning_progress || []
+  const structuredTasks = (plan?.weeks || []).flatMap(week => (week.modules || []).flatMap(module => [
+    ...(module.concepts || []).map(concept => ({ task: concept.title, week: week.week_number, key: `${module.id}:concept:${concept.id}` })),
+    { task: module.practical_exercise, week: week.week_number, key: `${module.id}:exercise` },
+  ]))
+  const legacyTasks = (roadmap.weeks || []).flatMap((week, wi) => ['learning_objectives', 'practical_exercises', 'measurable_milestones'].flatMap(field => (week[field] || []).map((task, ti) => ({ task, week: week.week_number || wi + 1, key: `w${wi+1}:${({learning_objectives:'objective',practical_exercises:'exercise',measurable_milestones:'milestone'})[field]}:${ti+1}` }))))
+  const allTasks = structuredTasks.length ? structuredTasks : legacyTasks
+  const taskProgress = new Map((structuredTasks.length ? journeyProgress : (report.__progress || [])).map(item => [item.task_key, item.completed]))
+  const completedCount = allTasks.filter(item => taskProgress.get(item.key)).length
+  const nextTask = allTasks.find(item => !taskProgress.get(item.key))
+  const currentWeek = nextTask?.week || plan?.weeks?.at(-1)?.week_number || roadmap.weeks?.at(-1)?.week_number || roadmap.weeks?.length || 1
+  const progressPercent = allTasks.length ? Math.round(completedCount / allTasks.length * 100) : 0
+  const planTasks = new Map(journeyProgress.map(item => [item.task_key, item.completed]))
+  const modules = (plan?.weeks || []).flatMap(week => week.modules || [])
+  const completedModules = modules.filter(module => planTasks.get(`${module.id}:module`)).length
+  const completedWeeks = (plan?.weeks || []).filter(week => planTasks.get(`w${week.week_number}:week`)).length
+  const attempts = (report.__assessment_summaries || []).flatMap(week => week.attempts || [])
+  const scoredWeeks = (report.__assessment_summaries || []).filter(week => Number.isFinite(week.average_percentage) && week.attempt_count > 0)
+  const totalAttempts = scoredWeeks.reduce((sum, week) => sum + week.attempt_count, 0)
+  const averageScore = totalAttempts ? Math.round(scoredWeeks.reduce((sum, week) => sum + week.average_percentage * week.attempt_count, 0) / totalAttempts) : null
+  const weeklyScores = (report.__assessment_summaries || []).map(week => ({
+    week: week.week_number,
+    latest: week.attempts?.[0],
+  }))
+  const lastModule = modules.find(module => module.id === report.__last_accessed_module)
+  const currentModule = (lastModule && !planTasks.get(`${lastModule.id}:module`) ? lastModule : null) || modules.find(module => !planTasks.get(`${module.id}:module`))
+  const reviewTopics = [...new Set((report.__assessment_summaries || []).flatMap(week => week.attempts?.[0]?.topics_to_review || []))]
   return <div className="ov-report">
     <section className="ov-score-panel"><ReadinessRing value={report.readiness_score} />
       <div><p className="ov-eyebrow">Your target role</p><h2>{report.target_role || 'Career analysis'}</h2><p>{market.sample_size ?? 0} analyzed job postings</p></div>
@@ -80,6 +101,15 @@ function CurrentReport({ report, base }) {
       {nextTask && <p className="ov-next-task"><strong>Next task:</strong> {nextTask.task}</p>}
       <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue learning <ArrowUpRight size={16} /></Link>
     </section>
+    {plan && <section className="ov-journey-summary">
+      <div className="ov-section-head"><h2>Your learning journey</h2><span>{completedModules} / {modules.length} modules · {completedWeeks} / {plan.weeks.length} weeks</span></div>
+      <div className="ov-journey-stats"><div><strong>{progressPercent}%</strong><span>Learning tasks complete</span></div><div><strong>{averageScore == null ? '—' : `${averageScore}%`}</strong><span>Average quiz score</span></div><div><strong>{attempts.length}</strong><span>Assessment attempts</span></div></div>
+      <h3>Weekly assessment performance</h3>
+      {weeklyScores.some(item => item.latest) ? <div className="ov-performance" role="list" aria-label="Latest weekly quiz scores">{weeklyScores.map(item => <div role="listitem" key={item.week} title={item.latest ? `Week ${item.week}: ${item.latest.percentage}%` : `Week ${item.week}: not attempted`}><span style={{ height: `${item.latest?.percentage || 0}%` }} /><small>W{item.week}</small></div>)}</div> : <p>No weekly assessments completed yet.</p>}
+      <p><strong>Current module:</strong> {currentModule?.title || 'All modules completed'}</p>
+      {reviewTopics.length > 0 && <p><strong>Topics to revisit:</strong> {reviewTopics.join(', ')}</p>}
+      <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue Learning <ArrowUpRight size={16} /></Link>
+    </section>}
     <Link className="ov-market-link" to={base + '/market-insights'}>Explore market insights <ArrowUpRight size={16} /></Link>
   </div>
 }
@@ -155,7 +185,9 @@ export default function DashboardOverview({ base, preview, analysisResult, analy
         </section>
       })()}
       {analysisResult.execution_mode === 'synthetic_demo' && <p className="ov-sample">Synthetic demonstration · fictional candidate and market evidence</p>}
-      <CurrentReport report={{ ...analysisResult.report, __progress: analysisResult.progress || [] }} base={base} />
+      <CurrentReport report={{ ...analysisResult.report, __progress: analysisResult.progress || [],
+        __learning_plan: analysisResult.learning_plan, __learning_progress: analysisResult.learning_progress || [],
+        __last_accessed_module: analysisResult.last_accessed_module, __assessment_summaries: analysisResult.assessment_summaries || [] }} base={base} />
       <Link className="px-button ov-full-report" to={base + '/results'}>View full analysis <ArrowUpRight aria-hidden="true" /></Link>
       <Link className="px-button" to={base + '/resume'}>Analyze upgraded resume <ArrowUpRight aria-hidden="true" /></Link>
     </>}

@@ -53,7 +53,8 @@ async def database_lifespan(app):
         try:
             client, db = await run_in_threadpool(connect)
             users = UserRepository(db.users)
-            analyses = AnalysisRepository(db.career_analyses, db.learning_progress)
+            analyses = AnalysisRepository(db.career_analyses, db.learning_progress,
+                                          db.learning_journeys, db.learning_assessment_attempts)
             await run_in_threadpool(users.ensure_indexes)
             await run_in_threadpool(analyses.ensure_indexes)
             app.state.users = users

@@ -18,8 +18,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function requestJson(path, { method = 'GET', body, token, signal, expectedStatus } = {}) {
-  const timeout = AbortSignal.timeout(15000)
+export async function requestJson(path, { method = 'GET', body, token, signal, expectedStatus, timeoutMs = 15000 } = {}) {
+  const timeout = AbortSignal.timeout(timeoutMs)
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = 'Bearer ' + token
@@ -28,7 +28,21 @@ export async function requestJson(path, { method = 'GET', body, token, signal, e
       method, headers, body: JSON.stringify(body), credentials: 'omit', redirect: 'error',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
-    if (!response.ok || (expectedStatus && response.status !== expectedStatus)) throw new ApiError(response.status)
+    if (!response.ok || (expectedStatus && response.status !== expectedStatus)) {
+      const assessmentMessages = {
+        assessment_save_failed: 'The assessment result could not be saved. Please try again.',
+        assessment_unavailable: 'This assessment is temporarily unavailable. Please try again shortly.',
+      }
+      let safeMessage
+      if (path.includes('/assessments/')) {
+        const problem = await response.json().catch(() => null)
+        const code = problem?.detail?.code
+        safeMessage = assessmentMessages[code] || (response.status === 422
+          ? 'The submitted answers could not be validated. Check that every question has one answer.'
+          : undefined)
+      }
+      throw new ApiError(response.status, safeMessage)
+    }
     return await response.json()
   } catch (error) {
     if (signal?.aborted || error instanceof ApiError) throw error
@@ -75,8 +89,8 @@ export async function postMultipart(path, formData, token, signal) {
   }
 }
 
-export async function postAuthenticatedJson(path, token, signal) {
-  return requestJson(path, { method: 'POST', token, signal })
+export async function postAuthenticatedJson(path, token, signal, body, timeoutMs) {
+  return requestJson(path, { method: 'POST', token, signal, body, timeoutMs })
 }
 
 export async function putAuthenticatedJson(path, token, body, signal) {

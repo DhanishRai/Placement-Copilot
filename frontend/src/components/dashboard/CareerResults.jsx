@@ -187,7 +187,76 @@ function Gaps({ report, gaps, market }) {
   </div>
 }
 
-function Roadmap({ roadmap, analysisId, progress = [], onSaveProgress }) {
+function WeeklyAssessment({ analysisId, weekNumber, modules = [], getAssessment, getAttempt, submitAssessment }) {
+  const [opened, setOpened] = useState(false)
+  const [assessment, setAssessment] = useState(null)
+  const [answers, setAnswers] = useState({})
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [busyMessage, setBusyMessage] = useState('')
+  const [error, setError] = useState('')
+  const questionCount = assessment?.questions?.length || 0
+  const answeredCount = assessment?.questions?.filter(question => Number.isInteger(answers[question.id])).length || 0
+  const allAnswered = questionCount > 0 && answeredCount === questionCount
+  async function open() {
+    setOpened(true)
+    if (assessment) return
+    setLoading(true)
+    setBusyMessage('Loading assessment…')
+    setError('')
+    try { setAssessment(await getAssessment(analysisId, weekNumber)) }
+    catch { setError('The assessment could not be loaded. Try again.') }
+    finally { setLoading(false); setBusyMessage('') }
+  }
+  async function submit(event) {
+    event.preventDefault()
+    if (!allAnswered) {
+      setError('Please choose one answer for every question before submitting.')
+      return
+    }
+    setLoading(true)
+    setBusyMessage('Submitting answers…')
+    setError('')
+    try {
+      const saved = await submitAssessment(analysisId, weekNumber, { answers: assessment.questions.map(question => ({ question_id: question.id, selected_option: answers[question.id] })) })
+      setResult(saved)
+      setAssessment(current => ({ ...current, attempts: [saved, ...(current.attempts || [])] }))
+    } catch (failure) { setError(failure?.message || 'Your answers could not be saved. Please try submitting again.') }
+    finally { setLoading(false); setBusyMessage('') }
+  }
+  async function reviewAttempt(attemptId) {
+    setLoading(true)
+    setBusyMessage('Loading saved result…')
+    setError('')
+    try { setResult(await getAttempt(analysisId, weekNumber, attemptId)) }
+    catch { setError('That saved assessment result could not be loaded.') }
+    finally { setLoading(false); setBusyMessage('') }
+  }
+  return <section className="cr-week-assessment">
+    <div className="cr-week-assessment-head"><div><h3>Weekly assessment</h3><p>{assessment?.attempts?.length || 0} previous attempt{assessment?.attempts?.length === 1 ? '' : 's'}</p></div>
+      {!opened && <button type="button" disabled={!analysisId} onClick={open}>Start assessment</button>}
+      {opened && !result && assessment && <button type="button" onClick={() => { setResult(null); setAnswers({}) }}>Retake</button>}
+    </div>
+    {assessment?.attempts?.length > 0 && <details className="cr-attempt-history"><summary>Previous assessment results ({assessment.attempts.length})</summary><ul>{assessment.attempts.map(attempt => <li key={attempt.attempt_number}>Attempt {attempt.attempt_number}: {attempt.score}/{attempt.total_questions} ({attempt.percentage}%) · {new Date(attempt.created_at).toLocaleDateString()} <button type="button" onClick={() => reviewAttempt(attempt.attempt_id)}>Review</button></li>)}</ul></details>}
+    {loading && <p role="status">{busyMessage || 'Please wait…'}</p>}
+    {error && <p role="alert">{error}</p>}
+    {opened && assessment && !result && !loading && <form onSubmit={submit} className="cr-quiz">
+      {assessment.questions.map((question, index) => <fieldset key={question.id}><legend>{index + 1}. {question.prompt}</legend><small>{question.difficulty}</small>
+        {question.options.map((option, optionIndex) => <label key={optionIndex}><input type="radio" name={question.id} checked={answers[question.id] === optionIndex} onChange={() => setAnswers(current => ({ ...current, [question.id]: optionIndex }))} />{option}</label>)}
+      </fieldset>)}
+      {!allAnswered && <p className="cr-quiz-progress" role="status">Answered {answeredCount} of {questionCount}. Select one option for each question to submit.</p>}
+      <button type="submit" disabled={loading || !allAnswered}>Submit answers</button>
+    </form>}
+    {result && <div className="cr-quiz-result"><h4>{result.score}/{result.total_questions} · {result.percentage}%</h4><p>{result.passed ? 'Recommended threshold met (70%).' : 'Review the topics below and try again when ready.'}</p>
+      {result.topics_to_review?.length > 0 && <p><strong>Topics to revisit:</strong> {result.topics_to_review.join(', ')}</p>}
+      {result.recommended_module_ids?.length > 0 && <p><strong>Recommended modules:</strong> {result.recommended_module_ids.map(id => <a key={id} href={`#${id}`}>{modules.find(module => module.id === id)?.title || id}</a>)}</p>}
+      {result.answers.map((answer, index) => <article key={answer.question_id}><h5>{index + 1}. {answer.is_correct ? 'Correct' : 'Review'} · {answer.prompt}</h5><p>Your answer: {answer.options[answer.selected_option]}</p>{!answer.is_correct && <p>Correct answer: {answer.options[answer.correct_option]}</p>}<p>{answer.explanation}</p></article>)}
+      <button type="button" onClick={() => { setResult(null); setAnswers({}) }}>Retake assessment</button>
+    </div>}
+  </section>
+}
+
+function Roadmap({ roadmap, plan, analysisId, progress = [], onSaveProgress, getAssessment, getAttempt, submitAssessment }) {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const weeks = roadmap.weeks || []
@@ -209,6 +278,43 @@ function Roadmap({ roadmap, analysisId, progress = [], onSaveProgress }) {
       setSaveError('Learning progress could not be saved. Your previous saved progress is unchanged.')
     } finally { setSaving(false) }
   }
+  async function togglePlan(taskKey, completed) {
+    if (saving) return
+    const next = new Set(done)
+    completed ? next.add(taskKey) : next.delete(taskKey)
+    const moduleId = taskKey.split(':')[0]
+    const states = planTaskStates(plan, progress).map(item => item.task_key === taskKey ? { ...item, completed } : item)
+    setSaving(true)
+    setSaveError('')
+    try {
+      await onSaveProgress?.(analysisId, { plan_version: plan.plan_version, completed_tasks: states, last_accessed_module: moduleId })
+    } catch { setSaveError('Learning progress could not be saved. Your previous saved progress is unchanged.') }
+    finally { setSaving(false) }
+  }
+  if (plan?.weeks?.length) return <section className="cr-section cr-learning-plan" id="roadmap"><header><h2>Personalized learning roadmap</h2><p>Built from your saved Mentor roadmap. Learning completion is self-reported and separate from career readiness.</p></header>
+    {plan.weeks.map(week => {
+      const weekKey = `w${week.week_number}:week`
+      const required = week.modules.flatMap(module => [`${module.id}:exercise`, ...module.concepts.map(concept => `${module.id}:concept:${concept.id}`)])
+      const weekPercent = required.length ? Math.round(required.filter(key => done.has(key)).length / required.length * 100) : 0
+      return <article className="cr-learning-week" key={week.week_number}>
+        <header><div><p className="cr-eyebrow">Week {week.week_number}</p><h3>{week.objective}</h3></div><span>{done.has(weekKey) ? 'Completed' : `${weekPercent}% complete`}</span></header>
+        <div className="cr-week-progress"><span style={{ width: `${done.has(weekKey) ? 100 : weekPercent}%` }} /></div>
+        <div className="cr-learning-modules">{week.modules.map(module => {
+          const moduleKey = `${module.id}:module`
+          const exerciseKey = `${module.id}:exercise`
+          return <article className="cr-learning-module" id={module.id} key={module.id}>
+            <header><div><p className="cr-eyebrow">{module.estimated_hours == null ? 'Study time not estimated' : `${module.estimated_hours} hours · within weekly plan`}</p><h4>{module.title}</h4><p>{module.objective}</p></div><span>{done.has(moduleKey) ? 'Module complete' : 'In progress'}</span></header>
+            <h5>Concepts</h5>
+            <ul>{module.concepts.map(concept => { const key = `${module.id}:concept:${concept.id}`; return <li key={key}><label><input type="checkbox" checked={done.has(key)} disabled={!analysisId || !onSaveProgress || saving} onChange={event => togglePlan(key, event.target.checked)} /><span><strong>{concept.title}</strong><small>{concept.guidance}</small></span></label></li> })}</ul>
+            <div className="cr-learning-resources"><h5>Learning resource</h5>{module.resources.map(resource => <a key={resource.url} href={resource.url} target="_blank" rel="noopener noreferrer">{resource.label}</a>)}</div>
+            <label className="cr-exercise-check"><input type="checkbox" checked={done.has(exerciseKey)} disabled={!analysisId || !onSaveProgress || saving} onChange={event => togglePlan(exerciseKey, event.target.checked)} /><span><strong>Practical exercise</strong><small>{module.practical_exercise}</small></span></label>
+            <button type="button" className="cr-module-access" disabled={!analysisId || !onSaveProgress} onClick={() => onSaveProgress(analysisId, { plan_version: plan.plan_version, completed_tasks: planTaskStates(plan, progress), last_accessed_module: module.id })}>Continue this module</button>
+          </article>
+        })}</div>
+        <WeeklyAssessment analysisId={analysisId} weekNumber={week.week_number} modules={week.modules} getAssessment={getAssessment} getAttempt={getAttempt} submitAssessment={submitAssessment} />
+      </article>
+    })}
+  </section>
   return <section className="cr-section" id="roadmap"><h2>Learning roadmap</h2>
     <p>Weekly study budget: {roadmap.available_hours_per_week == null ? 'Not specified' : `${roadmap.available_hours_per_week} hours`}</p>
     {analysisId && <p>{done.size} learning tasks completed</p>}
@@ -221,7 +327,20 @@ function Roadmap({ roadmap, analysisId, progress = [], onSaveProgress }) {
   </section>
 }
 
-export default function CareerResults({ base, result, onClear, section = 'results', onSaveProgress }) {
+function planTaskStates(plan, progress) {
+  const completed = new Set(progress.filter(item => item.completed).map(item => item.task_key))
+  const keys = []
+  for (const week of plan.weeks || []) {
+    keys.push(`w${week.week_number}:week`)
+    for (const module of week.modules || []) {
+      keys.push(`${module.id}:module`, `${module.id}:exercise`)
+      for (const concept of module.concepts || []) keys.push(`${module.id}:concept:${concept.id}`)
+    }
+  }
+  return keys.map(task_key => ({ task_key, completed: completed.has(task_key) }))
+}
+
+export default function CareerResults({ base, result, onClear, section = 'results', onSaveProgress, onSaveLearningProgress, getWeeklyAssessment, getAssessmentAttempt, submitWeeklyAssessment }) {
   const navigate = useNavigate()
   const [title, description] = meta[section] || meta.results
   if (!result?.report) return <div className="cr-empty"><h1>{title}</h1><p>No analysis is available in this session yet.</p><Link to={base + '/resume'}>Analyze a resume</Link></div>
@@ -243,7 +362,7 @@ export default function CareerResults({ base, result, onClear, section = 'result
     {all && <Profile profile={profile} />}
     {(all || section === 'market-insights') && <Market market={market} synthetic={synthetic} warnings={warnings} />}
     {(all || section === 'skill-gaps') && <Gaps report={report} gaps={gaps} market={market} />}
-    {(all || section === 'learning-roadmap') && <Roadmap roadmap={roadmap} analysisId={result.analysis_id} progress={result.progress} onSaveProgress={onSaveProgress} />}
+    {(all || section === 'learning-roadmap') && <Roadmap roadmap={roadmap} plan={result.learning_plan} analysisId={result.analysis_id} progress={result.learning_progress || []} onSaveProgress={onSaveLearningProgress} getAssessment={getWeeklyAssessment} getAttempt={getAssessmentAttempt} submitAssessment={submitWeeklyAssessment} />}
     {(warnings.length > 0 || report.readiness_score == null) && <section className="cr-about"><h2><CircleHelp size={17} /> About this analysis</h2>
       {synthetic && <p className="cr-critical">This is a fictional sample and does not assess your resume.</p>}
       {report.readiness_score == null && <p className="cr-critical">A readiness score is unavailable. It requires at least ten valid analyzed postings and eligible technical skills.</p>}

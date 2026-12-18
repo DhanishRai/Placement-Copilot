@@ -17,6 +17,7 @@ from app.api.auth import current_user
 from app.database.models import User
 from app.database.analyses import AnalysisRepository
 from app.database.session import get_analyses, DatabaseUnavailable
+from app.learning.plan import plan_task_keys
 from app.resume.validator import MAX_RESUME_SIZE_BYTES, ResumeTooLargeError, validate_resume
 from app.resume.extractor import ResumeExtractionError, UnsupportedFileTypeError
 from app.workflow.graph import WorkflowDependencies, run_career_workflow_async
@@ -37,7 +38,25 @@ class ProgressItem(BaseModel):
 class ProgressUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     roadmap_version: str = Field(min_length=1, max_length=80)
-    completed_tasks: list[ProgressItem] = Field(max_length=100)
+    completed_tasks: list[ProgressItem] = Field(max_length=300)
+
+
+class LearningProgressUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    plan_version: str = Field(min_length=1, max_length=80)
+    completed_tasks: list[ProgressItem] = Field(max_length=300)
+    last_accessed_module: str | None = Field(default=None, max_length=80)
+
+
+class AssessmentAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question_id: str = Field(min_length=1, max_length=80)
+    selected_option: int = Field(ge=0, le=3)
+
+
+class AssessmentSubmission(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answers: list[AssessmentAnswer] = Field(min_length=10, max_length=10)
 
 
 def _record_response(record, progress=None):
@@ -51,6 +70,35 @@ def _record_response(record, progress=None):
         "matched_skills": [item.get("market_skill") for item in gaps.get("matched_skills", []) if item.get("market_skill")],
         "missing_skills": [item.get("market_skill") for item in gaps.get("missing_skills", []) if item.get("market_skill")],
         "report": record.get("report"), "progress": progress or []}
+
+
+def _assessment_result(attempt):
+    result = {key: value for key, value in attempt.items() if key not in {"_id", "user_id", "analysis_id", "plan_version"}}
+    result["attempt_id"] = str(attempt["_id"])
+    return result
+
+
+def _public_learning_plan(plan, progress=()):
+    output = {**plan, "weeks": []}
+    completed = {item["task_key"] for item in progress if item.get("completed")}
+    for week in plan.get("weeks", []):
+        modules = []
+        for module in week.get("modules", []):
+            public_module = {**module,
+                "completed": f"{module['id']}:module" in completed,
+                "practical_exercise_completed": f"{module['id']}:exercise" in completed,
+                "concepts": [{key: value for key, value in concept.items()
+                              if not key.startswith("assessment_")} | {
+                                  "completed": f"{module['id']}:concept:{concept['id']}" in completed}
+                             for concept in module.get("concepts", [])]}
+            modules.append(public_module)
+        public_week = {**week, "completed": f"w{week['week_number']}:week" in completed,
+                       "modules": modules,
+                       "assessment": [{key: value for key, value in question.items()
+                                                if key not in {"answer_index", "explanation"}}
+                                               for question in week.get("assessment", [])]}
+        output["weeks"].append(public_week)
+    return output
 
 
 @router.get("/history")
@@ -111,6 +159,164 @@ async def update_progress(analysis_id: UUID, data: ProgressUpdate, user: Authent
         raise
     except Exception:
         raise HTTPException(503, {"code": "progress_storage_unavailable", "message": "Learning progress could not be saved."}) from None
+
+
+@router.get("/history/{analysis_id}/learning-plan")
+async def get_learning_plan(analysis_id: UUID, user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.ensure_learning_plan, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        plan = row["learning_plan"]
+        version = plan["plan_version"]
+        progress = await run_in_threadpool(analyses.get_progress, user.id, analysis_id, version)
+        journey = await run_in_threadpool(analyses.get_journey, user.id, analysis_id, version)
+        assessment_summaries = []
+        for week in plan.get("weeks", []):
+            attempts = await run_in_threadpool(analyses.assessment_history, user.id, analysis_id, version, week["week_number"])
+            stats = await run_in_threadpool(analyses.assessment_stats, user.id, analysis_id, version, week["week_number"])
+            assessment_summaries.append({"week_number": week["week_number"], **stats,
+                "attempts": [{"attempt_number": item["attempt_number"], "score": item["score"],
+                              "total_questions": item["total_questions"], "percentage": item["percentage"],
+                              "passed": item["passed"], "topics_to_review": item.get("topics_to_review", []),
+                              "created_at": item["created_at"].isoformat()}
+                             for item in attempts]})
+        return {"analysis_id": str(analysis_id), "plan": _public_learning_plan(plan, progress),
+                "progress": progress, "last_accessed_module": (journey or {}).get("last_accessed_module"),
+                "assessment_summaries": assessment_summaries}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "learning_plan_unavailable", "message": "The saved learning plan is temporarily unavailable."}) from None
+
+
+@router.put("/history/{analysis_id}/learning-progress")
+async def update_learning_progress(analysis_id: UUID, data: LearningProgressUpdate,
+                                   user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.ensure_learning_plan, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        plan = row["learning_plan"]
+        version = plan["plan_version"]
+        if data.plan_version != version:
+            raise HTTPException(422, "Learning plan version is not available.")
+        allowed = plan_task_keys(plan)
+        supplied = {item.task_key: item.completed for item in data.completed_tasks}
+        if len(supplied) != len(data.completed_tasks) or set(supplied) - allowed:
+            raise HTTPException(422, "Learning progress contains invalid or duplicate task keys.")
+        # Concepts and exercises determine module completion; all modules in a
+        # week determine week completion. These derived states are persisted.
+        for week in plan["weeks"]:
+            module_states = []
+            for module in week["modules"]:
+                module_id = module["id"]
+                required = [f"{module_id}:exercise", *[f"{module_id}:concept:{concept['id']}" for concept in module["concepts"]]]
+                is_complete = all(supplied.get(key, False) for key in required)
+                supplied[f"{module_id}:module"] = is_complete
+                module_states.append(is_complete)
+            supplied[f"w{week['week_number']}:week"] = bool(module_states) and all(module_states)
+        module_ids = {module["id"] for week in plan["weeks"] for module in week["modules"]}
+        if data.last_accessed_module is not None:
+            if data.last_accessed_module not in module_ids:
+                raise HTTPException(422, "Last accessed module is not part of this plan.")
+        states = [{"task_key": key, "completed": supplied.get(key, False)} for key in sorted(allowed)]
+        saved = await run_in_threadpool(analyses.save_progress, user.id, analysis_id, version, states)
+        if data.last_accessed_module is not None:
+            await run_in_threadpool(analyses.update_last_accessed, user.id, analysis_id, version, data.last_accessed_module)
+        return {"progress": saved, "last_accessed_module": data.last_accessed_module}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "learning_progress_unavailable", "message": "Learning progress could not be saved."}) from None
+
+
+@router.get("/history/{analysis_id}/assessments/{week_number}")
+async def get_week_assessment(analysis_id: UUID, week_number: int, user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.ensure_learning_plan, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        week = next((item for item in row["learning_plan"]["weeks"] if item["week_number"] == week_number), None)
+        if week is None:
+            raise HTTPException(404, "Assessment week not found.")
+        attempts = await run_in_threadpool(analyses.assessment_history, user.id, analysis_id,
+                                           row["learning_plan"]["plan_version"], week_number)
+        return {"week_number": week_number, "question_count": len(week["assessment"]),
+                "questions": [{key: value for key, value in question.items()
+                               if key not in {"answer_index", "explanation"}} for question in week["assessment"]],
+                "attempts": [{"attempt_id": str(item["_id"]), "attempt_number": item["attempt_number"],
+                              "score": item["score"], "total_questions": item["total_questions"],
+                              "percentage": item["percentage"], "passed": item["passed"],
+                              "created_at": item["created_at"].isoformat()} for item in attempts]}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "assessment_unavailable", "message": "The weekly assessment is temporarily unavailable."}) from None
+
+
+@router.get("/history/{analysis_id}/assessments/{week_number}/attempts/{attempt_id}")
+async def get_assessment_attempt(analysis_id: UUID, week_number: int, attempt_id: UUID,
+                                user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.ensure_learning_plan, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        plan = row["learning_plan"]
+        if not any(week["week_number"] == week_number for week in plan.get("weeks", [])):
+            raise HTTPException(404, "Assessment week not found.")
+        attempt = await run_in_threadpool(analyses.get_assessment_attempt, user.id, analysis_id,
+                                          plan["plan_version"], week_number, attempt_id)
+        if attempt is None:
+            raise HTTPException(404, "Assessment attempt not found.")
+        return _assessment_result(attempt)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "assessment_unavailable", "message": "The saved assessment result is temporarily unavailable."}) from None
+
+
+@router.post("/history/{analysis_id}/assessments/{week_number}")
+async def submit_week_assessment(analysis_id: UUID, week_number: int, data: AssessmentSubmission,
+                                 user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.ensure_learning_plan, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        week = next((item for item in row["learning_plan"]["weeks"] if item["week_number"] == week_number), None)
+        if week is None:
+            raise HTTPException(404, "Assessment week not found.")
+        questions = week["assessment"]
+        submitted = {answer.question_id: answer.selected_option for answer in data.answers}
+        expected_ids = {question["id"] for question in questions}
+        if len(submitted) != len(data.answers) or set(submitted) != expected_ids:
+            raise HTTPException(422, "Submit exactly one answer for every assessment question.")
+        concepts = {f"{module['id']}:{concept['id']}": (module['id'], concept['title'])
+                    for module in week["modules"] for concept in module["concepts"]}
+        reviewed = []
+        for question in questions:
+            selected = submitted[question["id"]]
+            correct = selected == question["answer_index"]
+            reviewed.append({"question_id": question["id"], "concept_id": question["concept_id"],
+                "selected_option": selected, "correct_option": question["answer_index"],
+                "is_correct": correct, "explanation": question["explanation"], "prompt": question["prompt"],
+                "options": question["options"]})
+        score = sum(item["is_correct"] for item in reviewed)
+        percentage = round(score / len(questions) * 100)
+        missed = [item for item in reviewed if not item["is_correct"]]
+        topics = list(dict.fromkeys(concepts[item["concept_id"]][1] for item in missed))
+        module_ids = list(dict.fromkeys(concepts[item["concept_id"]][0] for item in missed))
+        attempt = await run_in_threadpool(analyses.save_assessment_attempt, user.id, analysis_id,
+            row["learning_plan"]["plan_version"], week_number, {
+                "score": score, "total_questions": len(questions), "percentage": percentage,
+                "passed": percentage >= 70, "answers": reviewed, "topics_to_review": topics,
+                "recommended_module_ids": module_ids,
+            })
+        return _assessment_result(attempt)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "assessment_save_failed", "message": "Assessment results could not be saved."}) from None
 
 
 def _response(report, mode: str) -> dict:

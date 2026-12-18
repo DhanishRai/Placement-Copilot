@@ -3,6 +3,19 @@
 .ov-history-compare { padding: 1rem; border: 1px solid var(--line); background: white; }
 .ov-history-compare h2 { font-size: 1rem; }
 .ov-history-compare p { color: var(--muted); font-size: .88rem; margin-top: .35rem; }
+.ov-journey-summary { padding: 1.1rem; border: 1px solid var(--line); background: white; }
+.ov-journey-summary h2 { font-size: 1.1rem; }
+.ov-journey-summary h3 { margin-top: 1rem; font-size: .9rem; }
+.ov-journey-summary p { margin-top: .65rem; color: var(--muted); font-size: .88rem; }
+.ov-journey-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .8rem; border: 1px solid var(--line); }
+.ov-journey-stats div { display: grid; gap: .2rem; padding: .75rem; }
+.ov-journey-stats div + div { border-left: 1px solid var(--line); }
+.ov-journey-stats strong { font-size: 1.15rem; }
+.ov-journey-stats span, .ov-journey-summary .ov-section-head > span { color: var(--muted); font-size: .78rem; }
+.ov-performance { display: grid; grid-template-columns: repeat(8, minmax(1.5rem, 1fr)); align-items: end; gap: .4rem; height: 6rem; padding: .5rem; margin-top: .5rem; border: 1px solid var(--line); }
+.ov-performance > div { display: flex; height: 100%; align-items: center; justify-content: end; flex-direction: column; gap: .2rem; min-width: 0; }
+.ov-performance > div > span { display: block; width: min(100%, 1.4rem); min-height: .12rem; background: var(--action); }
+.ov-performance small { font-size: .65rem; }
 .ov-start {
   display: flex;
   align-items: flex-start;
@@ -67,4 +80,4 @@ ol.ov-list { list-style: decimal; }
 .ov-market-link { display: flex; align-items: center; gap: .4rem; }
 .ov-full-report { width: fit-content; }
 .ov-report .cr-ring { width: 7.2rem; height: 7.2rem; }
-@media (max-width: 40rem) { .ov-score-panel, .ov-roadmap { align-items: flex-start; flex-wrap: wrap; } .ov-stat-row div { padding: .65rem .45rem; } .ov-priorities li { flex-direction: column; gap: .15rem; } }
+@media (max-width: 40rem) { .ov-score-panel, .ov-roadmap { align-items: flex-start; flex-wrap: wrap; } .ov-stat-row div { padding: .65rem .45rem; } .ov-priorities li { flex-direction: column; gap: .15rem; } .ov-journey-stats div { padding: .55rem .4rem; } .ov-journey-stats span { font-size: .68rem; } }

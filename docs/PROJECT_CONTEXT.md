@@ -7,7 +7,7 @@ A multi-agent system for personalized career readiness for engineering students 
 ## Current status (reported by Member 1)
 - Clario-inspired landing page and login/signup UI completed (redesign phases 1–4).
 - The FastAPI foundation is available. Backend signup, login and current-user APIs use the approved Phase 6C bearer contract. The existing React integration has passed browser authentication checks against local MongoDB. Atlas deployment verification is pending.
-- The protected dashboard shell and overview are implemented. Analysis data integration is pending.
+- The protected dashboard shell, authenticated analysis API, MongoDB report persistence, and structured learning journey are implemented. Agent module ownership remains as described in ARCHITECTURE.md.
 - Phase 6I-C2 consolidated the independently tested Member 2 and Member 3 Python modules into the root backend. Phase 6I-C3 added validated adapters and the technical-only scoring boundary (local commit `92155b8`). Phase 6I-C4 completed offline PDF/DOCX-to-CareerReport verification using the actual canonical agents and deterministic provider substitutes. Live Gemini/JSearch connectivity and a production analysis API remain unverified/not implemented.
 
 ## Technology decisions
