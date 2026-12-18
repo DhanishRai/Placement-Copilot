@@ -2,17 +2,19 @@
 .ra-form { display: grid; gap: 1.15rem; }
 .ra-form label { display: grid; gap: .45rem; font-weight: 650; font-size: .88rem; }
 .ra-form input:not([type=file]):not([type=checkbox]) { width: 100%; padding: .78rem .85rem; border: 1px solid #bdbdb8; border-radius: 0; background: white; color: #101010; }
-.ra-drop { display: grid; justify-items: center; gap: .45rem; padding: 2rem; border: 1px dashed #808080; background: white; text-align: center; }
+.ra-drop { position: relative; display: grid; justify-items: center; gap: .45rem; padding: 2rem; border: 1px dashed #808080; background: white; text-align: center; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.ra-drop:hover, .ra-drop--active { border-color: #0101ff; background: #f5f6ff; }
 .ra-drop > svg { color: #0101ff; }
 .ra-drop span, .ra-demo p { color: #62625e; font-size: .85rem; }
-.ra-drop input { max-width: 14rem; font-size: .78rem; }
+.ra-drop .ra-browse { margin-top: .25rem; padding: .45rem .85rem; border: 1px solid #101010; background: #fdfbee; color: #101010; font-size: .82rem; font-weight: 600; }
+.ra-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .ra-selected { display: flex; align-items: center; gap: .5rem; margin: 0; overflow-wrap: anywhere; }
 .ra-selected button { display: inline-flex; padding: .25rem; border: 1px solid #aaa; }
 .ra-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .ra-form .ra-consent { display: flex; align-items: flex-start; gap: .6rem; line-height: 1.5; font-weight: 450; }
 .ra-consent input { margin-top: .2rem; }
 .ra-primary, .ra-demo button { width: fit-content; padding: .8rem 1.1rem; border: 1px solid #101010; background: #0101ff; color: white; font-weight: 650; cursor: pointer; }
-.ra-demo { margin-top: 2rem; padding: 1.25rem; border: 1px solid #101010; background: #fdfbee; }
+.ra-demo { margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid #101010; background: #fdfbee; }
 .ra-demo p { margin: .5rem 0 1rem; }
 .ra-demo button { background: #e7eb1b; color: #101010; }
 .ra-primary:disabled, .ra-demo button:disabled { opacity: .55; cursor: wait; }
@@ -20,3 +22,5 @@
 .ra-result { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid #101010; background: white; }
 .ra-result p { margin-top: .5rem; }
 @media (max-width: 40rem) { .ra-pair { grid-template-columns: 1fr; } }
+.ra-location-choice { font-size: .82rem; color: #62625e; line-height: 1.45; }
+.ra-location-choice button { color: #0101ff; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }

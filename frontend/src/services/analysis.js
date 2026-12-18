@@ -2,6 +2,6 @@
 // A successful empty response should use status "empty". A failed request should reject.
 export const analysisService = {
   async getOverview() {
-    return { status: 'unavailable' }
+    return { status: 'empty' }
   },
 }

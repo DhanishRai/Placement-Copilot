@@ -264,6 +264,27 @@ def _allocate_week_hours(
     return round(min(available_hours, max(0.5, available_hours * 0.85)), 2)
 
 
+_PRACTICAL_SKILL_TASKS = {
+    "docker": "Containerize a small application, build its image, and verify startup with a clean container run.",
+    "sql": "Write joins and aggregations against a practice dataset; verify three result sets.",
+    "python": "Write a Python data-cleaning script with three input cases and automated checks.",
+    "pandas": "Clean and join two tables with Pandas; document row-count and null-value checks.",
+    "power bi": "Build a Power BI report from a practice dataset and explain two findings.",
+    "machine learning": "Train a baseline model on a public practice dataset and compare it with a simple benchmark.",
+    "scikit-learn": "Build a scikit-learn preprocessing and evaluation pipeline with a held-out test set.",
+    "tensorflow": "Train a small TensorFlow model and record its evaluation metrics on held-out data.",
+    "pytorch": "Implement a small PyTorch training loop and verify loss and evaluation outputs.",
+    "aws": "Deploy a small practice service to a sandbox AWS environment and document the setup and cleanup steps.",
+}
+
+
+def _practical_task(skill_name: str) -> str:
+    return _PRACTICAL_SKILL_TASKS.get(
+        canonical_skill_key(skill_name),
+        f"Build a small {skill_name} exercise using official documentation and verify three observable outcomes.",
+    )
+
+
 def _build_deterministic_roadmap(
     gap_report: Any,
     available_hours_per_week: float | int | None,
@@ -450,10 +471,7 @@ def _build_deterministic_roadmap(
                         f"Learn core {s_name} concepts and apply them to {target_role} tasks."
                     )
 
-                exercises.append(
-                    f"Practical exercise: complete a focused {s_name} lab using official documentation "
-                    "and a small practice dataset/problem."
-                )
+                exercises.append(_practical_task(s_name))
                 milestones.append(
                     f"Milestone: produce a working {s_name} script or artifact with at least 3 verified test cases."
                 )

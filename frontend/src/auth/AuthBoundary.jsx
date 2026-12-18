@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from './AuthProvider'
 
 function VerifiedWorkspace({ getCurrentUser }) {
@@ -8,21 +8,30 @@ function VerifiedWorkspace({ getCurrentUser }) {
 
   useEffect(() => {
     let controller
-    function verify() {
+    let mountedReady = false
+    function verify(showChecking = false) {
       controller?.abort()
       const request = new AbortController()
       controller = request
-      setStatus('checking')
+      if (showChecking) setStatus('checking')
       getCurrentUser(request.signal).then(
-        () => { if (!request.signal.aborted) setStatus('ready') },
-        () => { if (!request.signal.aborted) setStatus('unavailable') },
+        () => {
+          if (!request.signal.aborted) {
+            mountedReady = true
+            setStatus('ready')
+          }
+        },
+        () => {
+          if (!request.signal.aborted && !mountedReady) setStatus('unavailable')
+        },
       )
     }
-    verify()
-    window.addEventListener('focus', verify)
+    verify(true)
+    const onFocus = () => verify(false)
+    window.addEventListener('focus', onFocus)
     return () => {
       controller.abort()
-      window.removeEventListener('focus', verify)
+      window.removeEventListener('focus', onFocus)
     }
   }, [getCurrentUser, attempt])
 
@@ -37,9 +46,8 @@ function VerifiedWorkspace({ getCurrentUser }) {
 
 export function AuthBoundary({ guestOnly = false }) {
   const { user, getCurrentUser } = useAuth()
-  const { pathname } = useLocation()
   if (guestOnly) return user ? <Navigate to="/dashboard" replace /> : <Outlet />
   return user
-    ? <VerifiedWorkspace key={pathname} getCurrentUser={getCurrentUser} />
+    ? <VerifiedWorkspace getCurrentUser={getCurrentUser} />
     : <Navigate to="/login" replace />
 }

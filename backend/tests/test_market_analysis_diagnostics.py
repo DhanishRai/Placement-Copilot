@@ -561,7 +561,7 @@ def test_whitespace_normalization_is_accepted_but_punctuation_changes_are_not():
     assert caught.value.reason_code == "evidence_excerpt_not_in_description"
 
 
-def test_invalid_evidence_never_reaches_market_aggregation(monkeypatch):
+def test_partial_result_excludes_invalid_evidence_from_market_aggregation(monkeypatch):
     import app.agents.market_agent as market_agent_module
 
     response_analyses = [_analysis(f"synthetic-contract-{index}") for index in range(4)]
@@ -572,11 +572,33 @@ def test_invalid_evidence_never_reaches_market_aggregation(monkeypatch):
     monkeypatch.setattr(market_agent_module, "aggregate_market_research",
                         lambda *args, **kwargs: aggregate_calls.append((args, kwargs)))
 
-    with pytest.raises(InvalidMarketAnalysisResponseError) as caught:
-        asyncio.run(agent.analyze_collection(source))
+    asyncio.run(agent.analyze_collection(source))
 
-    assert caught.value.reason_code == "evidence_excerpt_not_in_description"
-    assert aggregate_calls == []
+    assert len(aggregate_calls) == 1
+    retained_collection = aggregate_calls[0][0][0]
+    assert len(retained_collection.postings) == 3
+    assert "synthetic-contract-2" not in {item.source_id for item in retained_collection.postings}
+    assert "synthetic-contract-2" not in aggregate_calls[0][1]["_validated_analyses"]
+    assert any("Incomplete market analysis" in item for item in retained_collection.warnings)
+
+
+def test_partial_market_result_recalculates_sample_and_skill_frequency():
+    analyses = [_analysis(f"synthetic-contract-{index}") for index in range(4)]
+    analyses[2]["technical_skills"][0]["evidence"] = "Unsupported Python claim"
+    provider = _FixedProvider(json.dumps({"analyses": analyses}))
+    agent, source = _agent(provider)
+
+    result = asyncio.run(agent.analyze_collection(source))
+
+    assert result.sample_size == 3
+    assert len(result.postings) == 3
+    assert "synthetic-contract-2" not in {item.source_id for item in result.postings}
+    python_skill = next(item for item in result.skills if item.name == "Python")
+    assert python_skill.posting_count == 3
+    assert python_skill.demand_frequency == 1.0
+    assert "synthetic-contract-2" not in python_skill.evidence_posting_ids
+    assert any("Incomplete market analysis" in item for item in result.warnings)
+    assert any("minimum 10" in item for item in result.warnings)
 
 
 @pytest.mark.parametrize(("reason", "safe_code"), [

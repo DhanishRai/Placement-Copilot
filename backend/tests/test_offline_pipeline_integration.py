@@ -598,7 +598,6 @@ def test_real_profiler_agent_failures_are_safe_and_typed(failure):
 @pytest.mark.parametrize("failure,expected", [
     ("malformed", MarketProviderFailureError),
     ("unknown_evidence", MarketProviderFailureError),
-    ("invalid_evidence", MarketProviderFailureError),
     ("authentication", MarketProviderFailureError),
     ("provider", MarketProviderFailureError),
 ])
@@ -608,6 +607,19 @@ def test_real_market_agent_failures_never_produce_success(failure, expected):
             _pdf_bytes(_resume_text()), "fictional-market-failure.pdf", market_failure=failure,
         ))
     assert "secret text" not in str(raised.value)
+
+
+def test_invalid_market_evidence_is_excluded_without_blocking_valid_postings():
+    report, _ = asyncio.run(_make_pipeline(
+        _pdf_bytes(_resume_text()), "fictional-partial-market.pdf",
+        market_failure="invalid_evidence",
+    ))
+    market = serialize_career_report(report)["market_research"]
+    assert market["sample_size"] == 12
+    assert len(market["postings"]) == 12
+    assert any("Incomplete market analysis" in item for item in market["warnings"])
+    valid_ids = {item["source_id"] for item in market["postings"]}
+    assert all(set(skill["evidence_posting_ids"]) <= valid_ids for skill in market["skills"])
 
 
 @pytest.mark.parametrize("mode,expected", [

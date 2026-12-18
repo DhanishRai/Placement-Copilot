@@ -148,7 +148,8 @@ def validate_analysis_batch(collection: JobCollectionResult,
 def aggregate_market_research(collection: JobCollectionResult,
                               batch: PostingAnalysisBatch, *, min_sample_size: int = 10,
                               _validated_analyses: dict[str, PostingAnalysis] | None = None,
-                              _downgraded_classifications: int = 0) -> MarketResearchResult:
+                              _downgraded_classifications: int = 0,
+                              canonicalize_aliases: bool = False) -> MarketResearchResult:
     """Count each normalized raw skill at most once per analyzed posting."""
     validation = None if _validated_analyses is not None else validate_analysis_batch(collection, batch)
     analyses = _validated_analyses if _validated_analyses is not None else validation.analyses
@@ -159,9 +160,14 @@ def aggregate_market_research(collection: JobCollectionResult,
         per_posting: dict[str, set[str]] = {}
         for category, items in (("technical", analysis.technical_skills), ("soft", analysis.soft_skills)):
             for item in items:
-                key = unicodedata.normalize("NFC", item.name).strip().casefold()
+                if canonicalize_aliases:
+                    from app.intelligence.skill_matcher import normalize_skill
+                    label = normalize_skill(item.name)
+                else:
+                    label = item.name.strip()
+                key = unicodedata.normalize("NFC", label).strip().casefold()
                 per_posting.setdefault(key, set()).add(category)
-                labels.setdefault(key, set()).add(item.name.strip())
+                labels.setdefault(key, set()).add(label)
         for key, observed in per_posting.items():
             categories.setdefault(key, set()).update(observed)
             skill_postings.setdefault(key, set()).add(posting_id)
@@ -189,7 +195,8 @@ def aggregate_market_research(collection: JobCollectionResult,
         )
     if sample_size < min_sample_size:
         warnings.append(f"Small sample: only {sample_size} postings were analyzed (configured minimum {min_sample_size}); market frequencies may not be representative.")
-    warnings.append("Raw skill labels are not canonicalized; aliases may split frequencies until Member 3 normalization is integrated.")
+    if not canonicalize_aliases:
+        warnings.append("Raw skill labels are not canonicalized; aliases may split frequencies until Member 3 normalization is integrated.")
     seniority = re.compile(r"\b(fresher|fresh graduate|entry[- ]level|junior|trainee|graduate engineer|intern(ship)?)\b", re.I)
     if any(not seniority.search(f"{job.title} {job.description}") for job in collection.postings):
         warnings.append("Seniority is unknown for one or more postings; entry-level query wording does not verify job level.")

@@ -29,9 +29,37 @@ def _response(report, mode: str) -> dict:
 
 def _workflow_error(exc: CareerWorkflowError) -> HTTPException:
     if isinstance(exc, MarketProviderFailureError):
-        category = (exc.details or {}).get("category") if isinstance(exc.details, dict) else None
+        details = exc.details if isinstance(exc.details, dict) else {}
+        category = details.get("category")
         status = 429 if category == "quota" else 504 if category == "timeout" else 503
-        return HTTPException(status, {"code": exc.code, "message": "Market analysis is unavailable or could not be validated."})
+        node = getattr(exc, "node", "")
+        if node == "profiler":
+            safe_category = "profiler_configuration" if "Configuration" in str(details.get("source_type", "")) else "profiler_unavailable"
+            message = "Resume profiling is unavailable. Check Profiler configuration and provider access."
+        elif category in {"authentication", "quota", "timeout", "configuration", "invalid_response"}:
+            safe_category = f"market_{category}"
+            message = {
+                "authentication": "Market provider authentication failed. Check JSearch configuration.",
+                "quota": "Market provider quota was reached. Try again later.",
+                "timeout": "Market provider timed out. Try again later.",
+                "configuration": "Market analysis configuration is invalid. Check backend settings.",
+                "invalid_response": "Market provider response could not be validated.",
+            }[category]
+        else:
+            source = str(details.get("source_type", ""))
+            if source == "MarketConfigurationError":
+                safe_category, message = "market_configuration", "Market provider configuration is incomplete. Check JSearch settings."
+            elif source in {"InvalidMarketQueryError", "InvalidMarketAnalysisInputError"}:
+                safe_category, message = "market_request_invalid", "Market analysis settings are invalid. Check role, location and analysis limits."
+            elif source in {"MarketProviderError", "MarketAuthenticationError", "MarketTimeoutError", "InvalidMarketResponseError"}:
+                safe_category, message = "market_collection_failed", "Job-market collection failed. Check JSearch availability and configuration."
+            elif source == "UnsupportedMarketEvidenceError":
+                safe_category, message = "market_evidence_rejected", "Market evidence failed validation. No unsupported results were used."
+            else:
+                safe_category, message = "market_analysis_failed", "Market analysis failed. Check backend logs for the sanitized failure stage."
+        return HTTPException(status, {"code": exc.code, "category": safe_category, "message": message})
+    if exc.node == "profiler":
+        return HTTPException(503, {"code": exc.code, "category": "profiler_failed", "message": "Resume profiling failed. Check Profiler configuration and provider availability."})
     status = 422 if exc.code in {"resume_extraction_failed", "invalid_student_profile", "insufficient_market_data"} else 503
     return HTTPException(status, {"code": exc.code, "message": "Career analysis could not be completed."})
 
@@ -54,8 +82,6 @@ async def analyze(
         raise HTTPException(422, "Location must contain 1 to 120 characters when provided.")
     if study_hours_per_week is not None and not 1 <= study_hours_per_week <= 80:
         raise HTTPException(422, "Study hours must be between 1 and 80.")
-    if os.getenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "false").lower() != "true":
-        raise HTTPException(503, "Live market analysis is disabled by the operator.")
     content = await resume.read(MAX_RESUME_SIZE_BYTES + 1)
     try:
         validate_resume(content, resume.filename or "")
@@ -63,6 +89,11 @@ async def analyze(
         raise HTTPException(413, "Resume exceeds the 10 MiB limit.") from None
     except (ResumeExtractionError, UnsupportedFileTypeError):
         raise HTTPException(422, "Resume must be a valid PDF or DOCX file.") from None
+    strategy = os.getenv("MARKET_ANALYSIS_STRATEGY", "gemini").strip().casefold()
+    permission = ("MARKET_ANALYSIS_ALLOW_LIVE_DETERMINISTIC" if strategy == "deterministic"
+                  else "MARKET_ANALYSIS_ALLOW_LIVE_LLM")
+    if os.getenv(permission, "false").strip().casefold() != "true":
+        raise HTTPException(503, "Live market analysis is disabled by the operator.")
     try:
         report = await asyncio.wait_for(run_career_workflow_async(
             content, resume.filename, target_role.strip(), location.strip() if location else None,

@@ -97,7 +97,8 @@ def test_empty_synthetic_collection_does_not_call_gemini():
 
 
 @pytest.mark.parametrize("mode", ["live", "cached"])
-def test_live_and_cached_data_blocked_by_default(mode):
+def test_live_and_cached_data_blocked_by_default(mode, monkeypatch):
+    monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "false")
     async def run():
         with pytest.raises(LiveMarketAnalysisNotAllowedError):
             await MarketResearchAgent(provider=FakeProvider()).analyze_collection(collection([posting("provider-123")],mode))
@@ -123,7 +124,8 @@ def test_authorized_live_analysis_uses_collector_arguments_and_real_provenance()
     asyncio.run(run())
 
 
-def test_live_gate_precedes_collection_and_model_calls():
+def test_live_gate_precedes_collection_and_model_calls(monkeypatch):
+    monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "false")
     async def run():
         collector=FakeCollector(collection(mode="live")); provider=FakeProvider()
         with pytest.raises(LiveMarketAnalysisNotAllowedError):

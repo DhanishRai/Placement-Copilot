@@ -12,7 +12,7 @@ from pathlib import Path
 from app.schemas.job_posting import JobCollectionResult, JobPosting
 from .errors import InvalidMarketQueryError
 from .job_cache import JobCache
-from .job_filter import filter_postings, deduplicate_postings
+from .job_filter import filter_postings, deduplicate_postings, search_role, search_location
 
 
 class JobProvider(Protocol):
@@ -65,15 +65,21 @@ async def collect_jobs(target_role: str, location: str | None = None, *,
         from .jsearch_provider import JSearchProvider
         provider = JSearchProvider()
     effective_location = requested_location or "India"
+    provider_role = search_role(role)
+    provider_location = search_location(effective_location)
     if cache is None:
         cache = _configured_cache()
     identity = f"{provider.identity}:{provider.country}:{provider.language}:{provider.max_pages}:all-dates"
-    normalized_key = "|".join((identity, role.casefold(), effective_location.casefold(), "entry-level-v1"))
+    normalized_key = "|".join((identity, role.casefold(), effective_location.casefold(), "entry-level-v2"))
     cache_key = hashlib.sha256(normalized_key.encode()).hexdigest()
     cached = cache.get(cache_key)
     if cached is not None:
         return cached
-    records, warnings = await provider.search(role, effective_location)
+    records, warnings = await provider.search(provider_role, provider_location)
+    if provider_role != role:
+        warnings.append(f"Requested role '{role}' searched as '{provider_role}'; related AI engineering titles were evaluated by explicit equivalence rules.")
+    if provider_location != effective_location:
+        warnings.append(f"Requested location '{effective_location}' searched as '{provider_location}'; only matching city evidence is eligible.")
     deduped, duplicates = deduplicate_postings(records)
     filtered, rejected = filter_postings(deduped, role, requested_location or "India")
     if duplicates:

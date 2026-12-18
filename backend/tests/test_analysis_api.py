@@ -65,6 +65,23 @@ def test_live_rejects_missing_consent_and_invalid_file(monkeypatch):
     assert invalid.status_code == 422
 
 
+def test_disabled_live_gate_still_reports_invalid_upload(monkeypatch):
+    monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "false")
+    app.dependency_overrides[current_user] = lambda: object()
+    try:
+        client = TestClient(app)
+        fields = {"target_role": "Data Analyst", "consent_external_processing": "true"}
+        invalid = client.post("/api/analysis", data=fields,
+                              files={"resume": ("invalid.pdf", b"invalid")})
+        valid = client.post("/api/analysis", data=fields,
+                            files={"resume": ("fictional.docx", _docx())})
+    finally:
+        app.dependency_overrides.clear()
+    assert invalid.status_code == 422
+    assert valid.status_code == 503
+    assert valid.json()["detail"] == "Live market analysis is disabled by the operator."
+
+
 def test_live_valid_docx_reaches_canonical_workflow(monkeypatch):
     from app.api import analysis
     monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "true")

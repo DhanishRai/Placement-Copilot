@@ -16,7 +16,7 @@ export default function Sidebar({ base, onClose, session }) {
       {onClose && <button className="ds-icon" onClick={onClose} aria-label="Close navigation"><X /></button>}
     </div>
     <nav className="ds-links" aria-label="Workspace navigation">
-      {workspacePages.filter(page => !page.path || page.path === 'resume').map(({ path, title, icon: Icon }) => <NavLink end key={title}
+      {workspacePages.map(({ path, title, icon: Icon }) => <NavLink end key={title}
         to={path ? base + '/' + path : base} onClick={onClose}><Icon />{title}</NavLink>)}
     </nav>
     <div className="ds-session"><SessionAction {...session} /></div>

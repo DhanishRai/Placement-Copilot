@@ -19,7 +19,9 @@ from app.market.errors import (
     LiveMarketAnalysisNotAllowedError, MarketAnalysisBatchError, MarketAnalysisConfigurationError,
     MarketAnalysisTimeoutError, UnsupportedMarketEvidenceError,
 )
-from app.market.market_analyzer import aggregate_market_research, validate_analysis_batch
+from app.market.market_analyzer import (
+    _PREFERRED, _REQUIRED, _skill_context, aggregate_market_research, validate_analysis_batch,
+)
 from app.schemas.job_posting import JobCollectionResult
 from app.schemas.market_research import MarketResearchResult, PostingAnalysisBatch
 
@@ -63,6 +65,7 @@ class MarketAnalysisConfig:
     min_sample_size: int = MARKET_ANALYSIS_MIN_SAMPLE_SIZE
     allow_live_llm: bool = False
     allow_synthetic_llm: bool = False
+    strategy: str = "gemini"
     max_description_characters: int = MAX_DESCRIPTION_CHARACTERS
     max_batch_description_characters: int = MAX_BATCH_DESCRIPTION_CHARACTERS
     deadline_seconds: int = ANALYSIS_DEADLINE_SECONDS
@@ -75,6 +78,8 @@ class MarketAnalysisConfig:
             raise InvalidMarketAnalysisInputError("Market analysis limits must be integers.")
         if type(self.allow_live_llm) is not bool or type(self.allow_synthetic_llm) is not bool:
             raise InvalidMarketAnalysisInputError("Market analysis permission settings must be booleans.")
+        if self.strategy not in {"gemini", "deterministic"}:
+            raise InvalidMarketAnalysisInputError("MARKET_ANALYSIS_STRATEGY must be gemini or deterministic.")
         if not 1 <= self.batch_size <= 10:
             raise InvalidMarketAnalysisInputError("MARKET_ANALYSIS_BATCH_SIZE must be between 1 and 10.")
         if not 1 <= self.max_postings <= min(30, self.batch_size * MAX_TOTAL_BATCHES):
@@ -98,6 +103,7 @@ class MarketAnalysisConfig:
                 max_postings=int(os.getenv("MARKET_ANALYSIS_MAX_POSTINGS", "30")),
                 min_sample_size=int(os.getenv("MARKET_ANALYSIS_MIN_SAMPLE_SIZE", "10")),
                 allow_live_llm=os.getenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "false").strip().casefold() == "true",
+                strategy=os.getenv("MARKET_ANALYSIS_STRATEGY", "gemini").strip().casefold(),
             ).validate()
         except ValueError as exc:
             raise InvalidMarketAnalysisInputError("Market analysis numeric configuration must be valid integers.") from exc
@@ -310,6 +316,10 @@ class MarketResearchAgent:
     async def analyze_collection(self, collection: JobCollectionResult) -> MarketResearchResult:
         if not isinstance(collection, JobCollectionResult):
             raise InvalidMarketAnalysisInputError("Market analysis requires a validated JobCollectionResult.")
+        if self.config.strategy == "deterministic":
+            from app.market.deterministic_analyzer import analyze_deterministically
+            return analyze_deterministically(collection, max_postings=self.config.max_postings,
+                                             min_sample_size=self.config.min_sample_size)
         _check_llm_provenance(collection, self.config)
         ids = [post.source_id for post in collection.postings]
         if len(set(ids)) != len(ids):
@@ -331,6 +341,8 @@ class MarketResearchAgent:
         completed = []
         validated_analyses = {}
         downgraded_classifications = 0
+        rejected_evidence_count = 0
+        last_evidence_error = None
         schema = PostingAnalysisBatch.model_json_schema()
         attempts_reserved = 0
         for batch_number, batch in enumerate(batches, start=1):
@@ -397,6 +409,10 @@ class MarketResearchAgent:
                     json_parse_succeeded=json_parse_succeeded,
                     json_parse_error_position=json_parse_error_position,
                 )
+                if len(batch) == 1 and len(batches) > 1:
+                    rejected_evidence_count += 1
+                    last_evidence_error = error
+                    continue
                 raise error from exc
             provider_metadata = getattr(provider, "last_response_metadata", None)
             if isinstance(provider_metadata, dict):
@@ -406,18 +422,67 @@ class MarketResearchAgent:
             try:
                 validation = validate_analysis_batch(_batch_collection(effective, batch), result)
             except UnsupportedMarketEvidenceError as exc:
-                details = _diagnostic(exc, provider, batch_number=batch_number, batch_count=len(batches),
-                                      category="invalid_response")
-                error = _attach_response_diagnostics(
-                    InvalidMarketAnalysisResponseError(_diagnostic_message(details), **details), provider,
-                    raw=raw if isinstance(raw, str) else None,
-                    json_parse_succeeded=True,
-                )
-                raise error from exc
+                expected_ids = {item.source_id for item in batch}
+                returned_ids = [item.posting_id for item in result.analyses]
+                # A structurally incomplete or ambiguous batch cannot be
+                # reconciled safely with its source postings.
+                if len(returned_ids) != len(set(returned_ids)) or set(returned_ids) != expected_ids:
+                    details = _diagnostic(exc, provider, batch_number=batch_number, batch_count=len(batches),
+                                          category="invalid_response")
+                    error = _attach_response_diagnostics(
+                        InvalidMarketAnalysisResponseError(_diagnostic_message(details), **details), provider,
+                        raw=raw if isinstance(raw, str) else None, json_parse_succeeded=True,
+                    )
+                    raise error from exc
+                by_id = {item.posting_id: item for item in result.analyses}
+                partial = {}
+                partial_downgrades = 0
+                for posting in batch:
+                    single = PostingAnalysisBatch(analyses=[by_id[posting.source_id]])
+                    try:
+                        checked = validate_analysis_batch(_batch_collection(effective, [posting]), single)
+                    except UnsupportedMarketEvidenceError as rejected:
+                        if getattr(rejected, "reason_code", None) in _CLASSIFICATION_MISMATCH_CODES:
+                            try:
+                                checked = validate_analysis_batch(
+                                    _batch_collection(effective, [posting]),
+                                    _normalize_requirement_classifications(single),
+                                )
+                            except UnsupportedMarketEvidenceError as still_rejected:
+                                rejected_evidence_count += 1
+                                last_evidence_error = still_rejected
+                                continue
+                        else:
+                            rejected_evidence_count += 1
+                            last_evidence_error = rejected
+                            continue
+                    partial.update(checked.analyses)
+                    partial_downgrades += checked.downgraded_classifications
+                completed.extend(partial.values())
+                validated_analyses.update(partial)
+                downgraded_classifications += partial_downgrades
+                continue
             completed.extend(validation.analyses.values())
             validated_analyses.update(validation.analyses)
             downgraded_classifications += validation.downgraded_classifications
 
+        if not completed:
+            details = _diagnostic(last_evidence_error, provider, batch_number=len(batches),
+                                  batch_count=len(batches), category="invalid_response")
+            error = _attach_response_diagnostics(
+                InvalidMarketAnalysisResponseError(_diagnostic_message(details), **details), provider,
+                raw=raw if isinstance(raw, str) else None, json_parse_succeeded=True,
+            )
+            raise error from last_evidence_error
+        if rejected_evidence_count:
+            warnings.append(
+                f"Incomplete market analysis: excluded {rejected_evidence_count} posting(s) with unsupported evidence; rejected postings were not assessed as missing skills."
+            )
+        retained = {item.posting_id for item in completed}
+        effective = effective.model_copy(update={
+            "postings": [posting for posting in selected if posting.source_id in retained],
+            "warnings": warnings,
+        })
         combined = PostingAnalysisBatch(analyses=completed)
         return aggregate_market_research(
             effective, combined, min_sample_size=self.config.min_sample_size,
@@ -430,7 +495,7 @@ class MarketResearchAgent:
             raise InvalidMarketAnalysisInputError("target_role must contain 1 to 120 characters.")
         if location is not None and (not isinstance(location, str) or not location.strip() or len(location) > 120):
             raise InvalidMarketAnalysisInputError("location must be null or contain 1 to 120 characters.")
-        if not self.config.allow_live_llm:
+        if self.config.strategy == "gemini" and not self.config.allow_live_llm:
             raise LiveMarketAnalysisNotAllowedError(
                 "Live provider descriptions cannot be sent to Gemini unless MARKET_ANALYSIS_ALLOW_LIVE_LLM=true after rights review."
             )
@@ -443,6 +508,35 @@ class MarketResearchAgent:
         except asyncio.CancelledError:
             raise
         return await self.analyze_collection(collection)
+
+
+_CLASSIFICATION_MISMATCH_CODES = {
+    "classification_lacks_required_evidence",
+    "classification_lacks_preferred_evidence",
+    "classification_conflicts_with_explicit_wording",
+}
+
+
+def _resolve_requirement_classification(item):
+    context = _skill_context(item.name, item.evidence)
+    required = bool(_REQUIRED.search(context))
+    preferred = bool(_PREFERRED.search(context))
+    if required and not preferred:
+        status = "required"
+    elif preferred and not required:
+        status = "preferred"
+    else:
+        status = "unspecified"
+    return item.model_copy(update={"classification": status}) if item.classification != status else item
+
+
+def _normalize_requirement_classifications(single: PostingAnalysisBatch) -> PostingAnalysisBatch:
+    analysis = single.analyses[0]
+    revised = analysis.model_copy(update={
+        "qualifications": [_resolve_requirement_classification(q) for q in analysis.qualifications],
+        "experience_requirements": [_resolve_requirement_classification(e) for e in analysis.experience_requirements],
+    })
+    return PostingAnalysisBatch(analyses=[revised])
 
 
 async def research_market(target_role: str, location: str | None) -> MarketResearchResult:

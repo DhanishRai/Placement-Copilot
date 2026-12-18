@@ -1,8 +1,8 @@
-﻿const configuredBase = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8001' : '/api')).replace(/\/+$/, '')
+const configuredBase = (import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8001' : '/api')).replace(/\/+$/, '')
 const apiBase = configuredBase.endsWith('/api') ? configuredBase : configuredBase + '/api'
 
 export class ApiError extends Error {
-  constructor(status) {
+  constructor(status, safeMessage) {
     const messages = {
       401: 'Your credentials could not be verified.',
       409: 'Registration could not be completed with this email. Try logging in.',
@@ -13,7 +13,7 @@ export class ApiError extends Error {
       503: 'Analysis is unavailable right now. Your resume was not analyzed.',
       504: 'Analysis timed out. Please try again later.',
     }
-    super(messages[status] || 'The service is unavailable. Please try again later.')
+    super(safeMessage || messages[status] || 'The service is unavailable. Please try again later.')
     this.status = status
   }
 }
@@ -48,7 +48,25 @@ export async function postMultipart(path, formData, token, signal) {
       body: formData, credentials: 'omit', redirect: 'error',
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     })
-    if (!response.ok) throw new ApiError(response.status)
+    if (!response.ok) {
+      let safeMessage
+      const problem = await response.json().catch(() => null)
+      if (response.status === 503 && problem?.detail === 'Live market analysis is disabled by the operator.') {
+        safeMessage = 'Live analysis is disabled on this server. Ask the operator to enable it before uploading a real resume.'
+      } else if (response.status === 422) {
+        const code = problem?.detail?.code
+        if (code === 'resume_extraction_failed') {
+          safeMessage = 'Could not extract readable text from this file. Make sure it is a text-based PDF or DOCX (not a scanned image).'
+        } else if (code === 'invalid_student_profile') {
+          safeMessage = 'Could not build a valid profile from this resume. Please try another PDF or DOCX.'
+        } else if (code === 'insufficient_market_data') {
+          safeMessage = 'Not enough job-market postings were found for this role.'
+        } else if (typeof problem?.detail === 'string') {
+          safeMessage = problem.detail
+        }
+      }
+      throw new ApiError(response.status, safeMessage)
+    }
     return await response.json()
   } catch (error) {
     if (signal?.aborted || error instanceof ApiError) throw error

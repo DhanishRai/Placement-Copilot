@@ -66,7 +66,7 @@ function OverviewContent({ result, base, onRetry, isSample }) {
   }
 }
 
-export default function DashboardOverview({ base, preview }) {
+export default function DashboardOverview({ base, preview, analysisResult }) {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [showSample, setShowSample] = useState(false)
@@ -89,7 +89,7 @@ export default function DashboardOverview({ base, preview }) {
     setAttempt(n => n + 1)
   }
   return <div className="ds-overview">
-    <header className="ds-page-head"><h1>{overview.status === 'completed' ? 'Your career overview' : 'Welcome to your workspace.'}</h1>
+    <header className="ds-page-head"><h1>{(!preview && analysisResult?.report) || overview.status === 'completed' ? 'Your career overview' : 'Welcome to your workspace.'}</h1>
       <p>{overview.status === 'unavailable' ? 'Student analysis data is not connected yet.' : overview.status === 'completed' ? 'Your role, skill gaps and next learning steps.' : 'Plan your next step toward your target role.'}</p>
     </header>
     {import.meta.env.DEV && preview && <label className="ov-preview-control">Preview state
@@ -97,6 +97,13 @@ export default function DashboardOverview({ base, preview }) {
         <option value="new">New student</option><option value="sample">Completed analysis · Sample data</option>
       </select>
     </label>}
-    <OverviewContent base={base} result={overview} onRetry={retry} isSample={isSample} />
+    {!preview && analysisResult?.report && <section className="ov-start" aria-label="Current session analysis">
+      <div><h2>{analysisResult.execution_mode === 'synthetic_demo' ? 'Synthetic demonstration ready' : 'Your analysis is ready'}</h2>
+        <p>{analysisResult.execution_mode === 'synthetic_demo' ? 'Fictional candidate and synthetic market evidence.' : 'Your current session report is available.'}</p>
+        <p>Target role: {analysisResult.report.target_role}</p>
+        <Link className="px-button" to={base + '/results'}>View analysis results <ArrowUpRight aria-hidden="true" /></Link>
+      </div>
+    </section>}
+    {(preview || !analysisResult?.report) && <OverviewContent base={base} result={overview} onRetry={retry} isSample={isSample} />}
   </div>
 }

@@ -75,7 +75,7 @@ def adapt_market_result(value: Any, target_role: str, location: str | None) -> d
                                          details={"source_type": type(exc).__name__}) from exc
     if market.target_role.strip().casefold() != target_role.strip().casefold():
         raise MarketProviderFailureError("Market result target role does not match the request.")
-    if (market.location or "").strip().casefold() != (location or "").strip().casefold():
+    if (location or "").strip() and (market.location or "").strip().casefold() != location.strip().casefold():
         raise MarketProviderFailureError("Market result location does not match the request.")
     skills = [item.model_dump(mode="json") for item in market.skills]
     eligible = [
