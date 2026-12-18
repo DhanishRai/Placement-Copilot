@@ -97,29 +97,79 @@ function CurrentReport({ report, base }) {
     ? ` Your next focus is ${firstPriority}${priorities[0].unmet_prerequisites?.length ? `, after reviewing ${priorities[0].unmet_prerequisites.join(' and ')}` : ''}.`
     : ' No missing or partial technical skills were identified in this report.'
   return <div className="ov-report">
-    <section className="ov-score-panel"><ReadinessRing value={report.readiness_score} />
-      <div><p className="ov-eyebrow">Your target role</p><h2>{report.target_role || 'Career analysis'}</h2><p>We reviewed {market.sample_size ?? 0} job postings for this snapshot. It may not represent the full market.</p></div>
+    <section className="ov-score-panel px-grid">
+      <ReadinessRing value={report.readiness_score} />
+      <div className="ov-score-copy">
+        <p className="ov-eyebrow">Your target role</p>
+        <h2>{report.target_role || 'Career analysis'}</h2>
+        <p>We reviewed {market.sample_size ?? 0} job postings for this snapshot. It may not represent the full market.</p>
+      </div>
     </section>
-    <section className="ov-section ov-mentor-summary"><h2>Where you stand</h2><p>{mentorSummary}{focusSummary}</p><p>Your score reflects technical skills shown in your resume compared with eligible requirements in this sample. It does not measure your full ability or predict hiring.</p></section>
-    <div className="ov-stat-row"><div><strong>{gaps.matched_skills?.length || 0}</strong><span>Skills with resume evidence</span></div><div><strong>{gaps.missing_skills?.length || 0}</strong><span>Not listed in resume</span></div><div><strong>{gaps.partial_skills?.length || 0}</strong><span>Related experience</span></div></div>
-    <section className="ov-section"><div className="ov-section-head"><h2>Next learning priorities</h2><Link to={base + '/skill-gaps'}>View skill gaps</Link></div>
-      {priorities.length ? <><p>These skills appeared among the higher priorities in the postings reviewed. A skill not listed on your resume may still be one you know.</p><ol className="ov-priorities">{priorities.map((skill, i) => <li key={`${skill.market_skill}-${i}`}><strong>{skill.market_skill}</strong><span>{skill.priority} priority · mentioned in {skill.posting_count} posting{skill.posting_count === 1 ? '' : 's'}</span></li>)}</ol></> : <p>No partial or missing technical skills were identified in this report.</p>}
-    </section>
-    <section className="ov-roadmap"><div><p className="ov-eyebrow">Your learning roadmap</p><h2>{roadmap.weeks?.length || 0} week plan</h2><p>{roadmap.available_hours_per_week == null ? 'Weekly hours not specified' : `${roadmap.available_hours_per_week} hours each week`}</p></div>
-      <p>You’ve completed {progressPercent}% of the learning tasks{nextTask ? ` · Week ${currentWeek} is next` : ' · you’ve completed the listed tasks'}.</p>
-      {nextTask && <p className="ov-next-task"><strong>Your next step:</strong> {nextTask.task}</p>}
-      <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue learning <ArrowUpRight size={16} /></Link>
-    </section>
-    {plan && <section className="ov-journey-summary">
-      <div className="ov-section-head"><h2>Your learning journey</h2><span>{completedModules} / {modules.length} modules · {completedWeeks} / {plan.weeks.length} weeks</span></div>
-      <div className="ov-journey-stats"><div><strong>{progressPercent}%</strong><span>Learning tasks done</span></div><div><strong>{averageScore == null ? '—' : `${averageScore}%`}</strong><span>Average quiz score</span></div><div><strong>{attempts.length}</strong><span>Quiz attempts</span></div></div>
-      <h3>Your quiz progress by week</h3>
-      {weeklyScores.some(item => item.latest) ? <div className="ov-performance" role="list" aria-label="Latest weekly quiz scores">{weeklyScores.map(item => <div role="listitem" key={item.week} title={item.latest ? `Week ${item.week}: ${item.latest.percentage}%` : `Week ${item.week}: not attempted`}><span style={{ height: `${item.latest?.percentage || 0}%` }} /><small>W{item.week}</small></div>)}</div> : <p>No weekly assessments completed yet.</p>}
-      <p><strong>Current topic:</strong> {currentModule?.title || 'You’ve completed all listed topics'}</p>
-      {reviewTopics.length > 0 && <p><strong>Worth another look:</strong> {reviewTopics.join(', ')}</p>}
-      <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue learning <ArrowUpRight size={16} /></Link>
-    </section>}
-    <Link className="ov-market-link" to={base + '/market-insights'}>Explore market insights <ArrowUpRight size={16} /></Link>
+
+    <div className="ov-stat-row">
+      <div><strong>{gaps.matched_skills?.length || 0}</strong><span>Skills with resume evidence</span></div>
+      <div><strong>{gaps.missing_skills?.length || 0}</strong><span>Not listed in resume</span></div>
+      <div><strong>{gaps.partial_skills?.length || 0}</strong><span>Related experience</span></div>
+    </div>
+
+    <div className="ov-split-grid">
+      <div className="ov-stack">
+        <section className="ov-card ov-mentor-summary">
+          <h2>Where you stand</h2>
+          <p>{mentorSummary}{focusSummary}</p>
+          <p className="ov-disclaimer">Your score reflects technical skills shown in your resume compared with eligible requirements in this sample. It does not measure your full ability or predict hiring.</p>
+        </section>
+
+        <section className="ov-card">
+          <div className="ov-section-head">
+            <h2>Next learning priorities</h2>
+            <Link to={base + '/skill-gaps'}>View skill gaps</Link>
+          </div>
+          {priorities.length ? <>
+            <p className="ov-card-note">These skills appeared among the higher priorities in the postings reviewed. A skill not listed on your resume may still be one you know.</p>
+            <ol className="ov-priorities">{priorities.map((skill, i) => <li key={`${skill.market_skill}-${i}`}><strong>{skill.market_skill}</strong><span>{skill.priority} priority · mentioned in {skill.posting_count} posting{skill.posting_count === 1 ? '' : 's'}</span></li>)}</ol>
+          </> : <p className="ov-card-note">No partial or missing technical skills were identified in this report.</p>}
+        </section>
+      </div>
+
+      <div className="ov-stack">
+        <section className="ov-roadmap px-grid">
+          <div className="ov-roadmap-head">
+            <div>
+              <p className="ov-eyebrow">Your learning roadmap</p>
+              <h2>{roadmap.weeks?.length || 0} week plan</h2>
+            </div>
+            <span className="ov-hours-pill">{roadmap.available_hours_per_week == null ? 'Weekly hours not specified' : `${roadmap.available_hours_per_week} hrs / week`}</span>
+          </div>
+          <div className="ov-progress-bar" aria-hidden="true"><span style={{ width: `${progressPercent}%` }} /></div>
+          <p>You’ve completed {progressPercent}% of the learning tasks{nextTask ? ` · Week ${currentWeek} is next` : ' · you’ve completed the listed tasks'}.</p>
+          {nextTask && <p className="ov-next-task"><strong>Your next step:</strong> {nextTask.task}</p>}
+          <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue learning <ArrowUpRight size={16} /></Link>
+        </section>
+
+        {plan && <section className="ov-journey-summary">
+          <div className="ov-section-head"><h2>Your learning journey</h2><span>{completedModules} / {modules.length} modules · {completedWeeks} / {plan.weeks.length} weeks</span></div>
+          <div className="ov-journey-stats">
+            <div><strong>{progressPercent}%</strong><span>Learning tasks done</span></div>
+            <div><strong>{averageScore == null ? '—' : `${averageScore}%`}</strong><span>Average quiz score</span></div>
+            <div><strong>{attempts.length}</strong><span>Quiz attempts</span></div>
+          </div>
+          <h3>Your quiz progress by week</h3>
+          {weeklyScores.some(item => item.latest) ? <div className="ov-performance px-grid" role="list" aria-label="Latest weekly quiz scores">{weeklyScores.map(item => <div role="listitem" key={item.week} title={item.latest ? `Week ${item.week}: ${item.latest.percentage}%` : `Week ${item.week}: not attempted`}><span style={{ height: `${item.latest?.percentage || 0}%` }} /><small>W{item.week}</small></div>)}</div> : <p>No weekly assessments completed yet.</p>}
+          <p><strong>Current topic:</strong> {currentModule?.title || 'You’ve completed all listed topics'}</p>
+          {reviewTopics.length > 0 && <p><strong>Worth another look:</strong> {reviewTopics.join(', ')}</p>}
+          <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue learning <ArrowUpRight size={16} /></Link>
+        </section>}
+      </div>
+    </div>
+
+    <div className="ov-footer-bar">
+      <Link className="ov-market-link" to={base + '/market-insights'}>Explore market insights <ArrowUpRight size={16} /></Link>
+      <div className="ov-actions">
+        <Link className="px-button ov-full-report" to={base + '/results'}>View full analysis <ArrowUpRight aria-hidden="true" /></Link>
+        <Link className="px-button px-button--secondary" to={base + '/resume'}>Analyze upgraded resume <ArrowUpRight aria-hidden="true" /></Link>
+      </div>
+    </div>
   </div>
 }
 
@@ -197,8 +247,6 @@ export default function DashboardOverview({ base, preview, analysisResult, analy
       <CurrentReport report={{ ...analysisResult.report, __progress: analysisResult.progress || [],
         __learning_plan: analysisResult.learning_plan, __learning_progress: analysisResult.learning_progress || [],
         __last_accessed_module: analysisResult.last_accessed_module, __assessment_summaries: analysisResult.assessment_summaries || [] }} base={base} />
-      <Link className="px-button ov-full-report" to={base + '/results'}>View full analysis <ArrowUpRight aria-hidden="true" /></Link>
-      <Link className="px-button" to={base + '/resume'}>Analyze upgraded resume <ArrowUpRight aria-hidden="true" /></Link>
     </>}
     {(preview || !analysisResult?.report) && <OverviewContent base={base} result={overview} onRetry={retry} isSample={isSample} />}
   </div>
