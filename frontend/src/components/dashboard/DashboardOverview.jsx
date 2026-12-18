@@ -17,7 +17,7 @@ function NewStudent({ base }) {
   return <>
     <section className="ov-start">
       <span className="ov-start-icon" aria-hidden="true"><FileUp /></span>
-      <div><h2>Start with your resume</h2><p>Your resume is the starting point for comparing your experience with a target role. Uploads will be available in My Resume when the service is connected.</p>
+      <div><h2>Start with your resume</h2><p>Upload a PDF or DOCX resume, choose your target role, and request a career analysis.</p>
         <Link className="px-button" to={base + '/resume'}>Go to resume upload <ArrowUpRight aria-hidden="true" /></Link>
       </div>
     </section>

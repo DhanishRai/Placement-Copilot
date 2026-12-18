@@ -1,9 +1,11 @@
 import { Link, useOutletContext } from 'react-router-dom'
 import DashboardOverview from '../components/dashboard/DashboardOverview'
+import ResumeAnalysis from '../components/dashboard/ResumeAnalysis'
 
 export default function DashboardPage({ page }) {
-  const { base, preview } = useOutletContext()
+  const { base, preview, analysisResult, setAnalysisResult } = useOutletContext()
   if (!page.path) return <DashboardOverview key={base} base={base} preview={preview} />
+  if (page.path === 'resume') return <ResumeAnalysis result={analysisResult} onResult={setAnalysisResult} />
   return <>
     <header className="ds-page-head"><h1>{page.title}</h1>
       <p>{page.description}</p>

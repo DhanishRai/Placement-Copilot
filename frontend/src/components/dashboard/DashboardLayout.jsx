@@ -14,6 +14,8 @@ export default function DashboardLayout({ preview = false }) {
   const { user, logout } = useAuth()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [analysisResult, setAnalysisResult] = useState(null)
+  useEffect(() => { if (!user) setAnalysisResult(null) }, [user])
   useEffect(() => { drawer.current.close() }, [pathname])
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 48rem)')
@@ -41,7 +43,7 @@ export default function DashboardLayout({ preview = false }) {
       session={session} openSidebar={() => drawer.current.showModal()} />
       <main className="ds-content">
         {error && <p role="alert">{error}</p>}
-        <Outlet context={{ base, preview }} />
+        <Outlet context={{ base, preview, analysisResult, setAnalysisResult }} />
       </main>
     </div>
   </div>

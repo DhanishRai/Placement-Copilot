@@ -1,5 +1,6 @@
 ﻿import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { authService } from '../services/auth'
+import { postMultipart, postAuthenticatedJson } from '../services/api'
 
 const AuthContext = createContext(null)
 
@@ -48,9 +49,24 @@ export function AuthProvider({ children }) {
     }
   }, [session])
 
+  const requestAnalysis = useCallback(async (mode, formData, signal) => {
+    if (!session || Date.now() >= session.expiresAt) {
+      setSession(null)
+      throw new Error('Your session expired. Please sign in again.')
+    }
+    try {
+      return mode === 'demo'
+        ? await postAuthenticatedJson('analysis/demo', session.token, signal)
+        : await postMultipart('analysis', formData, session.token, signal)
+    } catch (failure) {
+      if (failure.status === 401) setSession(null)
+      throw failure
+    }
+  }, [session])
+
   return <AuthContext.Provider value={{
     user: session?.user ?? null, authenticating, error, login, getCurrentUser,
-    signup: authService.signup, logout: () => { setSession(null); setError('') },
+    signup: authService.signup, requestAnalysis, logout: () => { setSession(null); setError('') },
   }}>{children}</AuthContext.Provider>
 }
 
