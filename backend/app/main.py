@@ -54,7 +54,7 @@ def create_app() -> FastAPI:
         logger.info("API response %d", response.status_code)
         return response
 
-    app.add_middleware(CORSMiddleware, allow_origins=frontend_origins(), allow_methods=["GET", "POST"],
+    app.add_middleware(CORSMiddleware, allow_origins=frontend_origins(), allow_methods=["GET", "POST", "PUT"],
                        allow_headers=["Authorization", "Content-Type"])
     return app
 

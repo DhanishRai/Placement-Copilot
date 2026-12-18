@@ -14,9 +14,9 @@ function checkFile(file) {
   return ''
 }
 
-export default function ResumeAnalysis({ base, result, onResult }) {
+export default function ResumeAnalysis({ base, result, onResult, onHistory }) {
   const navigate = useNavigate()
-  const { requestAnalysis } = useAuth()
+  const { requestAnalysis, getLatestAnalysis, getSavedAnalyses } = useAuth()
   const input = useRef(null)
   const [file, setFile] = useState(null)
   const [role, setRole] = useState('')
@@ -58,7 +58,18 @@ export default function ResumeAnalysis({ base, result, onResult }) {
         if (hours) form.append('study_hours_per_week', hours)
       }
       const response = await requestAnalysis(mode, form)
-      onResult(response)
+      if (mode === 'live') {
+        // The established POST response remains unchanged; retrieve the saved
+        // record so its database id and learning progress are available now.
+        const latest = await getLatestAnalysis()
+        const saved = latest.analysis
+        if (!saved) throw new Error('The analysis completed but its saved report could not be retrieved. Please refresh your dashboard.')
+        const history = await getSavedAnalyses().catch(() => ({ analyses: [] }))
+        onResult({ execution_mode: 'live', data_mode: saved.market_data_mode,
+          analysis_id: saved.analysis_id, created_at: saved.created_at,
+          report: saved.report, progress: saved.progress || [] })
+        onHistory?.(history.analyses || [])
+      } else onResult(response)
       navigate(base + '/results')
     } catch (failure) { setError(failure.message || 'Analysis failed.') }
     finally { setBusy(false) }
@@ -100,7 +111,7 @@ export default function ResumeAnalysis({ base, result, onResult }) {
       <div className="ra-pair"><label>Location (optional)<input maxLength={120} value={location} onChange={event => setLocation(event.target.value)} placeholder="e.g. India" /></label><label>Study hours per week (optional)<input type="number" min="1" max="80" value={hours} onChange={event => setHours(event.target.value)} /></label></div>
       {location.trim() && location.trim().toLowerCase() !== 'india' && <p className="ra-location-choice">City searches may return fewer than ten analyzed postings. <button type="button" onClick={() => setLocation('India')}>Search across India instead</button> (changes your requested location).</p>}
       <label className="ra-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> I consent to external processing of my resume and authorized job-market text for this analysis.</label>
-      <button className="ra-primary" disabled={busy} type="submit">{busy ? 'Analyzing…' : 'Analyze resume'}</button>
+      <button className="ra-primary" disabled={busy} type="submit">{busy ? 'Analyzing…' : result?.analysis_id ? 'Analyze upgraded resume' : 'Analyze resume'}</button>
     </form>
     {error && <p role="alert" className="ra-error">{error}</p>}
     {result && <section className="ra-result" role="status"><h2>Analysis ready</h2><p>{result.execution_mode === 'synthetic_demo' ? 'Synthetic demonstration · fictional candidate and market evidence' : 'Live analysis'}</p><p>Target role: {result.report?.target_role || 'Unavailable'}</p><p>Readiness score: {result.report?.readiness_score == null ? 'Not available for this sample' : `${result.report.readiness_score}%`}</p><p>Market sample: {result.report?.market_research?.sample_size ?? 'Unavailable'} postings</p></section>}

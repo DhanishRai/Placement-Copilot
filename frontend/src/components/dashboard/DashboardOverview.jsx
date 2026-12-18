@@ -60,6 +60,13 @@ function CurrentReport({ report, base }) {
   const roadmap = report.roadmap || {}
   const priorities = [...(gaps.missing_skills || []), ...(gaps.partial_skills || [])]
     .sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0)).slice(0, 3)
+  const allTasks = (roadmap.weeks || []).flatMap((week, wi) => ['learning_objectives', 'practical_exercises', 'measurable_milestones'].flatMap(field => (week[field] || []).map((_, ti) => `w${wi+1}:${({learning_objectives:'objective',practical_exercises:'exercise',measurable_milestones:'milestone'})[field]}:${ti+1}`)))
+  const completed = new Set((report.__progress || []).filter(item => item.completed).map(item => item.task_key))
+  const taskGroups = [['objective', 'learning_objectives'], ['exercise', 'practical_exercises'], ['milestone', 'measurable_milestones']]
+  const nextTask = (roadmap.weeks || []).flatMap((week, wi) => taskGroups.flatMap(([kind, field]) => (week[field] || []).map((task, ti) => ({ task, week: week.week_number || wi + 1, key: `w${wi+1}:${kind}:${ti+1}` }))))
+    .find(item => !completed.has(item.key))
+  const currentWeek = nextTask?.week || roadmap.weeks?.at(-1)?.week_number || roadmap.weeks?.length || 1
+  const progressPercent = allTasks.length ? Math.round(completed.size / allTasks.length * 100) : 0
   return <div className="ov-report">
     <section className="ov-score-panel"><ReadinessRing value={report.readiness_score} />
       <div><p className="ov-eyebrow">Your target role</p><h2>{report.target_role || 'Career analysis'}</h2><p>{market.sample_size ?? 0} analyzed job postings</p></div>
@@ -69,11 +76,14 @@ function CurrentReport({ report, base }) {
       {priorities.length ? <ol className="ov-priorities">{priorities.map((skill, i) => <li key={`${skill.market_skill}-${i}`}><strong>{skill.market_skill}</strong><span>{skill.priority} priority · {skill.posting_count} job{skill.posting_count === 1 ? '' : 's'}</span></li>)}</ol> : <p>No partial or missing skills were identified in this report.</p>}
     </section>
     <section className="ov-roadmap"><div><p className="ov-eyebrow">Your learning roadmap</p><h2>{roadmap.weeks?.length || 0} week plan</h2><p>{roadmap.available_hours_per_week == null ? 'Weekly hours not specified' : `${roadmap.available_hours_per_week} hours each week`}</p></div>
-      <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Open roadmap <ArrowUpRight size={16} /></Link>
+      <p>Learning progress: {progressPercent}% · {nextTask ? `Current week ${currentWeek}` : 'Roadmap complete'}</p>
+      {nextTask && <p className="ov-next-task"><strong>Next task:</strong> {nextTask.task}</p>}
+      <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Continue learning <ArrowUpRight size={16} /></Link>
     </section>
     <Link className="ov-market-link" to={base + '/market-insights'}>Explore market insights <ArrowUpRight size={16} /></Link>
   </div>
 }
+
 
 function OverviewContent({ result, base, onRetry, isSample }) {
   switch (result.status) {
@@ -88,7 +98,7 @@ function OverviewContent({ result, base, onRetry, isSample }) {
   }
 }
 
-export default function DashboardOverview({ base, preview, analysisResult }) {
+export default function DashboardOverview({ base, preview, analysisResult, analysisHistory = [], onSelectAnalysis }) {
   const [result, setResult] = useState({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [showSample, setShowSample] = useState(false)
@@ -120,9 +130,34 @@ export default function DashboardOverview({ base, preview, analysisResult }) {
       </select>
     </label>}
     {!preview && analysisResult?.report && <>
+      {analysisHistory.length > 1 && <label className="ov-history-select">Assessment history<select value={analysisResult.analysis_id || ''} onChange={event => { const record = analysisHistory.find(item => item.analysis_id === event.target.value); if (record) onSelectAnalysis?.(record) }}><option value="">Latest assessment</option>{analysisHistory.map((record, index) => <option key={record.analysis_id} value={record.analysis_id}>{record.target_role} · {new Date(record.created_at).toLocaleDateString()} · Version {analysisHistory.length - index}</option>)}</select></label>}
+      {(() => {
+        const selectedIndex = analysisHistory.findIndex(item => item.analysis_id === analysisResult.analysis_id)
+        const previous = analysisHistory[selectedIndex >= 0 ? selectedIndex + 1 : 1]
+        if (!previous) return null
+        const comparableRole = (previous.target_role || '').trim().toLowerCase() === (analysisResult.report.target_role || '').trim().toLowerCase()
+        const currentScore = analysisResult.report.readiness_score
+        const priorScore = previous.readiness_score
+        const currentMissing = new Set((analysisResult.report.gap_report?.missing_skills || []).map(skill => skill.market_skill))
+        const priorMissing = new Set(previous.missing_skills || [])
+        const improved = [...priorMissing].filter(skill => !currentMissing.has(skill))
+        const newGaps = [...currentMissing].filter(skill => !priorMissing.has(skill))
+        return <section className="ov-history-compare" aria-label="Assessment comparison">
+          <h2>Compared with previous assessment</h2>
+          <p>{previous.target_role} · {new Date(previous.created_at).toLocaleDateString()}</p>
+          {!comparableRole
+            ? <p>The target role changed, so readiness and skill-gap results are not directly comparable.</p>
+            : Number.isFinite(currentScore) && Number.isFinite(priorScore)
+            ? <p>Resume-based technical coverage: {currentScore - priorScore > 0 ? '+' : ''}{currentScore - priorScore} percentage points ({priorScore}% to {currentScore}%).</p>
+            : <p>Readiness comparison is unavailable because one assessment has no eligible score.</p>}
+          {comparableRole && (improved.length > 0 || newGaps.length > 0) && <p>{improved.length ? `No longer listed as missing: ${improved.join(', ')}.` : ''}{improved.length && newGaps.length ? ' ' : ''}{newGaps.length ? `Newly listed as missing: ${newGaps.join(', ')}.` : ''}</p>}
+          {comparableRole && !improved.length && !newGaps.length && <p>The missing-skill list is unchanged.</p>}
+        </section>
+      })()}
       {analysisResult.execution_mode === 'synthetic_demo' && <p className="ov-sample">Synthetic demonstration · fictional candidate and market evidence</p>}
-      <CurrentReport report={analysisResult.report} base={base} />
+      <CurrentReport report={{ ...analysisResult.report, __progress: analysisResult.progress || [] }} base={base} />
       <Link className="px-button ov-full-report" to={base + '/results'}>View full analysis <ArrowUpRight aria-hidden="true" /></Link>
+      <Link className="px-button" to={base + '/resume'}>Analyze upgraded resume <ArrowUpRight aria-hidden="true" /></Link>
     </>}
     {(preview || !analysisResult?.report) && <OverviewContent base={base} result={overview} onRetry={retry} isSample={isSample} />}
   </div>

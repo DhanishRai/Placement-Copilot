@@ -1,5 +1,7 @@
 """Offline API checks for authentication, upload boundaries, and synthetic mode."""
 from io import BytesIO
+from uuid import uuid4
+from types import SimpleNamespace
 
 from docx import Document
 from fastapi.testclient import TestClient
@@ -7,6 +9,20 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.api.auth import current_user
 from app.workflow.exceptions import MarketProviderFailureError
+from app.database.session import get_analyses
+
+
+class _AnalysisStore:
+    saved = []
+    def save_live(self, user_id, report, filename):
+        self.saved.append((user_id, report, filename))
+        return {"_id": "synthetic-test-id"}
+
+    def history(self, user_id): return []
+    def latest(self, user_id): return None
+    def get(self, user_id, analysis_id): return None
+    def get_progress(self, *args): return []
+    def save_progress(self, *args): return []
 
 
 def _docx():
@@ -17,6 +33,11 @@ def _docx():
     return buffer.getvalue()
 
 
+def _override_auth():
+    app.dependency_overrides[current_user] = lambda: SimpleNamespace(id=uuid4())
+    app.dependency_overrides[get_analyses] = lambda: _AnalysisStore()
+
+
 def test_analysis_requires_authentication():
     with TestClient(app, raise_server_exceptions=False) as client:
         response = client.post("/api/analysis/demo")
@@ -25,7 +46,7 @@ def test_analysis_requires_authentication():
 
 def test_demo_is_disabled_by_default(monkeypatch):
     monkeypatch.delenv("CAREER_DEMO_ENABLED", raising=False)
-    app.dependency_overrides[current_user] = lambda: object()
+    _override_auth()
     try:
         response = TestClient(app).post("/api/analysis/demo")
     finally:
@@ -35,7 +56,7 @@ def test_demo_is_disabled_by_default(monkeypatch):
 
 def test_demo_returns_explicit_synthetic_report(monkeypatch):
     monkeypatch.setenv("CAREER_DEMO_ENABLED", "true")
-    app.dependency_overrides[current_user] = lambda: object()
+    _override_auth()
     try:
         response = TestClient(app).post("/api/analysis/demo")
     finally:
@@ -50,7 +71,7 @@ def test_demo_returns_explicit_synthetic_report(monkeypatch):
 
 def test_live_rejects_missing_consent_and_invalid_file(monkeypatch):
     monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "true")
-    app.dependency_overrides[current_user] = lambda: object()
+    _override_auth()
     try:
         client = TestClient(app)
         fields = {"target_role": "Data Analyst", "consent_external_processing": "false"}
@@ -67,7 +88,7 @@ def test_live_rejects_missing_consent_and_invalid_file(monkeypatch):
 
 def test_disabled_live_gate_still_reports_invalid_upload(monkeypatch):
     monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "false")
-    app.dependency_overrides[current_user] = lambda: object()
+    _override_auth()
     try:
         client = TestClient(app)
         fields = {"target_role": "Data Analyst", "consent_external_processing": "true"}
@@ -84,6 +105,7 @@ def test_disabled_live_gate_still_reports_invalid_upload(monkeypatch):
 
 def test_live_valid_docx_reaches_canonical_workflow(monkeypatch):
     from app.api import analysis
+    monkeypatch.setenv("MARKET_ANALYSIS_STRATEGY", "gemini")
     monkeypatch.setenv("MARKET_ANALYSIS_ALLOW_LIVE_LLM", "true")
     calls = []
 
@@ -95,7 +117,7 @@ def test_live_valid_docx_reaches_canonical_workflow(monkeypatch):
     monkeypatch.setattr(analysis, "serialize_career_report", lambda _: {
         "data_mode": "live", "readiness_score": None, "market_research": {"sample_size": 2},
     })
-    app.dependency_overrides[current_user] = lambda: object()
+    _override_auth()
     try:
         response = TestClient(app).post("/api/analysis", data={
             "target_role": "Data Analyst", "location": "India",
@@ -106,7 +128,9 @@ def test_live_valid_docx_reaches_canonical_workflow(monkeypatch):
     assert response.status_code == 200
     assert response.json()["execution_mode"] == "live"
     assert response.json()["report"]["readiness_score"] is None
+    assert response.json()["report"]["market_research"]["sample_size"] == 2
     assert len(calls) == 1
+    assert _AnalysisStore.saved[-1][2] == "fictional.docx"
     assert calls[0][1]["allow_synthetic_data"] is False
     assert calls[0][1]["use_llm"] is False
 

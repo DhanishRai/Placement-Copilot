@@ -1,6 +1,6 @@
 ﻿import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { authService } from '../services/auth'
-import { postMultipart, postAuthenticatedJson } from '../services/api'
+import { postMultipart, postAuthenticatedJson, getApiJson, putAuthenticatedJson } from '../services/api'
 
 const AuthContext = createContext(null)
 
@@ -64,9 +64,15 @@ export function AuthProvider({ children }) {
     }
   }, [session])
 
+  const getSavedAnalyses = useCallback((signal) => session ? getApiJson('analysis/history', { token: session.token, signal }) : Promise.resolve({ analyses: [] }), [session])
+  const getLatestAnalysis = useCallback((signal) => session ? getApiJson('analysis/latest', { token: session.token, signal }) : Promise.resolve({ analysis: null }), [session])
+  const getAnalysis = useCallback((id, signal) => session ? getApiJson(`analysis/history/${id}`, { token: session.token, signal }) : Promise.reject(new Error('Please sign in again.')), [session])
+  const saveLearningProgress = useCallback((analysisId, body, signal) => session ? putAuthenticatedJson(`analysis/${analysisId}/progress`, session.token, body, signal) : Promise.reject(new Error('Please sign in again.')), [session])
+
   return <AuthContext.Provider value={{
     user: session?.user ?? null, authenticating, error, login, getCurrentUser,
-    signup: authService.signup, requestAnalysis, logout: () => { setSession(null); setError('') },
+    signup: authService.signup, requestAnalysis, getSavedAnalyses, getLatestAnalysis, getAnalysis, saveLearningProgress,
+    logout: () => { setSession(null); setError('') },
   }}>{children}</AuthContext.Provider>
 }
 

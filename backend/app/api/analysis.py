@@ -9,9 +9,14 @@ from typing import Annotated
 
 from docx import Document
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
+from uuid import UUID
+from starlette.concurrency import run_in_threadpool
 
 from app.api.auth import current_user
 from app.database.models import User
+from app.database.analyses import AnalysisRepository
+from app.database.session import get_analyses, DatabaseUnavailable
 from app.resume.validator import MAX_RESUME_SIZE_BYTES, ResumeTooLargeError, validate_resume
 from app.resume.extractor import ResumeExtractionError, UnsupportedFileTypeError
 from app.workflow.graph import WorkflowDependencies, run_career_workflow_async
@@ -20,6 +25,92 @@ from app.workflow.exceptions import CareerWorkflowError, MarketProviderFailureEr
 
 router = APIRouter(prefix="/api/analysis", tags=["Career analysis"])
 Authenticated = Annotated[User, Depends(current_user)]
+Analyses = Annotated[AnalysisRepository, Depends(get_analyses)]
+
+
+class ProgressItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    task_key: str = Field(min_length=1, max_length=120)
+    completed: bool
+
+
+class ProgressUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    roadmap_version: str = Field(min_length=1, max_length=80)
+    completed_tasks: list[ProgressItem] = Field(max_length=100)
+
+
+def _record_response(record, progress=None):
+    report = record.get("report") or {}
+    gaps = report.get("gap_report") or {}
+    return {"analysis_id": str(record["_id"]), "created_at": record["created_at"].isoformat(),
+        "target_role": record["target_role"], "target_location": record.get("target_location"),
+        "resume_filename": record.get("resume_filename"), "market_data_mode": record.get("market_data_mode"),
+        "market_retrieved_at": record.get("market_retrieved_at"), "report_schema_version": record.get("report_schema_version"),
+        "readiness_score": report.get("readiness_score"),
+        "matched_skills": [item.get("market_skill") for item in gaps.get("matched_skills", []) if item.get("market_skill")],
+        "missing_skills": [item.get("market_skill") for item in gaps.get("missing_skills", []) if item.get("market_skill")],
+        "report": record.get("report"), "progress": progress or []}
+
+
+@router.get("/history")
+async def analysis_history(user: Authenticated, analyses: Analyses):
+    try:
+        rows = await run_in_threadpool(analyses.history, user.id)
+        return {"analyses": [{key: value for key, value in _record_response(row).items() if key != "report"} for row in rows]}
+    except Exception:
+        raise HTTPException(503, {"code": "analysis_storage_unavailable", "message": "Saved analyses are temporarily unavailable."}) from None
+
+
+@router.get("/latest")
+async def latest_analysis(user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.latest, user.id)
+        if row is None:
+            return {"analysis": None}
+        progress = await run_in_threadpool(analyses.get_progress, user.id, row["_id"], "roadmap-v1")
+        return {"analysis": _record_response(row, progress)}
+    except Exception:
+        raise HTTPException(503, {"code": "analysis_storage_unavailable", "message": "Saved analysis is temporarily unavailable."}) from None
+
+
+@router.get("/history/{analysis_id}")
+async def get_analysis(analysis_id: UUID, user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.get, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        progress = await run_in_threadpool(analyses.get_progress, user.id, analysis_id, "roadmap-v1")
+        return _record_response(row, progress)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "analysis_storage_unavailable", "message": "Saved analysis is temporarily unavailable."}) from None
+
+
+@router.put("/{analysis_id}/progress")
+async def update_progress(analysis_id: UUID, data: ProgressUpdate, user: Authenticated, analyses: Analyses):
+    try:
+        row = await run_in_threadpool(analyses.get, user.id, analysis_id)
+        if row is None:
+            raise HTTPException(404, "Analysis not found.")
+        roadmap = row["report"].get("roadmap") or {}
+        version = "roadmap-v1"
+        if data.roadmap_version != version or not roadmap.get("weeks"):
+            raise HTTPException(422, "Roadmap version is not available.")
+        allowed = set()
+        for wi, week in enumerate(roadmap["weeks"]):
+            for group, field in (("objective", "learning_objectives"), ("exercise", "practical_exercises"), ("milestone", "measurable_milestones")):
+                for ti, _ in enumerate(week.get(field) or []): allowed.add(f"w{wi+1}:{group}:{ti+1}")
+        if any(item.task_key not in allowed for item in data.completed_tasks):
+            raise HTTPException(422, "A roadmap task key is invalid.")
+        tasks = await run_in_threadpool(analyses.save_progress, user.id, analysis_id, version,
+                                        [item.model_dump() for item in data.completed_tasks])
+        return {"progress": tasks}
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, {"code": "progress_storage_unavailable", "message": "Learning progress could not be saved."}) from None
 
 
 def _response(report, mode: str) -> dict:
@@ -67,6 +158,7 @@ def _workflow_error(exc: CareerWorkflowError) -> HTTPException:
 @router.post("")
 async def analyze(
     user: Authenticated,
+    analyses: Analyses,
     resume: Annotated[UploadFile, File()],
     target_role: Annotated[str, Form()],
     consent_external_processing: Annotated[bool, Form()],
@@ -99,8 +191,13 @@ async def analyze(
             content, resume.filename, target_role.strip(), location.strip() if location else None,
             study_hours_per_week, use_llm=False, allow_synthetic_data=False,
         ), timeout=360)
+        serialized = serialize_career_report(report)
+        try:
+            await run_in_threadpool(analyses.save_live, user.id, serialized, resume.filename or "resume")
+        except Exception:
+            raise HTTPException(503, {"code": "analysis_save_failed", "message": "Analysis completed but could not be saved. Please try again."}) from None
         response.headers["Cache-Control"] = "no-store"
-        return _response(report, "live")
+        return {"execution_mode": "live", "data_mode": serialized.get("data_mode"), "report": serialized}
     except CareerWorkflowError as exc:
         raise _workflow_error(exc) from None
     except asyncio.TimeoutError:

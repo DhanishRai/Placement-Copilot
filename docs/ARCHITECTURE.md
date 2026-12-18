@@ -99,3 +99,7 @@ Validate actual uploads and enforce agreed size limits; never execute document c
 ## Phase 7A analysis API
 
 The existing FastAPI application mounts authenticated `POST /api/analysis` and `POST /api/analysis/demo`. The live route validates multipart PDF/DOCX input and external-processing consent before calling `run_career_workflow_async`, then uses the validated report serializer. Live market analysis stays operator-gated. Demo is disabled by default (`CAREER_DEMO_ENABLED=true`) and injects fictional inputs into the canonical workflow without provider calls. Reports are not persisted.
+
+## Proposed persistent analysis and learning progress design
+
+The existing FastAPI lifespan will expose repositories backed by the same pooled PyMongo database used by authentication. `career_analyses` stores immutable successful live reports per authenticated user; `learning_progress` stores task completion keyed by owner, analysis UUID, roadmap version and server-derived task key. The raw resume is discarded after workflow processing; only its filename may be stored. Synthetic demo reports remain session-only. Authenticated history/latest/detail/progress operations always scope MongoDB filters to `current_user.id`; frontend-supplied owner identifiers are not trusted. Live API response shape remains the existing envelope, and persistence must succeed before returning success.

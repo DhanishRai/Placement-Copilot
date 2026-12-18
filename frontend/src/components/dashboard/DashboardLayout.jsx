@@ -11,11 +11,24 @@ export default function DashboardLayout({ preview = false }) {
   const { pathname } = useLocation()
   const current = workspacePages.find(page => page.path === pathname.slice(base.length).replace(/^\/|\/$/g, '')) || workspacePages[0]
   const drawer = useRef(null)
-  const { user, logout } = useAuth()
+  const { user, logout, getLatestAnalysis, getSavedAnalyses, getAnalysis, saveLearningProgress } = useAuth()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [analysisResult, setAnalysisResult] = useState(null)
-  useEffect(() => { if (!user) setAnalysisResult(null) }, [user])
+  const [analysisHistory, setAnalysisHistory] = useState([])
+  useEffect(() => { if (!user) { setAnalysisResult(null); setAnalysisHistory([]) } }, [user])
+  useEffect(() => {
+    if (!user || preview) return
+    const controller = new AbortController()
+    Promise.all([getLatestAnalysis(controller.signal), getSavedAnalyses(controller.signal)]).then(([latest, history]) => {
+      if (controller.signal.aborted) return
+      setAnalysisResult(latest.analysis ? { execution_mode: 'live', data_mode: latest.analysis.market_data_mode, analysis_id: latest.analysis.analysis_id, created_at: latest.analysis.created_at, report: latest.analysis.report, progress: latest.analysis.progress } : null)
+      setAnalysisHistory(history.analyses || [])
+    }).catch(() => {
+      if (!controller.signal.aborted) setError('Saved career data could not be loaded. Please retry by refreshing the dashboard.')
+    })
+    return () => controller.abort()
+  }, [user, preview, getLatestAnalysis, getSavedAnalyses])
   useEffect(() => { drawer.current.close() }, [pathname])
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 48rem)')
@@ -43,7 +56,7 @@ export default function DashboardLayout({ preview = false }) {
       session={session} openSidebar={() => drawer.current.showModal()} />
       <main className="ds-content">
         {error && <p role="alert">{error}</p>}
-        <Outlet context={{ base, preview, analysisResult, setAnalysisResult }} />
+        <Outlet context={{ base, preview, analysisResult, setAnalysisResult, analysisHistory, setAnalysisHistory, getAnalysis, saveLearningProgress }} />
       </main>
     </div>
   </div>

@@ -9,6 +9,7 @@ from pymongo.errors import PyMongoError
 from starlette.concurrency import run_in_threadpool
 
 from .users import UserRepository
+from .analyses import AnalysisRepository
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -47,17 +48,22 @@ def connect():
 async def database_lifespan(app):
     client = None
     app.state.users = None
+    app.state.analyses = None
     try:
         try:
             client, db = await run_in_threadpool(connect)
             users = UserRepository(db.users)
+            analyses = AnalysisRepository(db.career_analyses, db.learning_progress)
             await run_in_threadpool(users.ensure_indexes)
+            await run_in_threadpool(analyses.ensure_indexes)
             app.state.users = users
+            app.state.analyses = analyses
         except (DatabaseUnavailable, PyMongoError):
             logger.error("MongoDB unavailable. Check backend configuration, connectivity and indexes.")
         yield
     finally:
         app.state.users = None
+        app.state.analyses = None
         if client is not None:
             await run_in_threadpool(client.close)
 
@@ -67,3 +73,10 @@ def get_users(request: Request) -> UserRepository:
     if users is None:
         raise DatabaseUnavailable
     return users
+
+
+def get_analyses(request: Request) -> AnalysisRepository:
+    repository = getattr(request.app.state, "analyses", None)
+    if repository is None:
+        raise DatabaseUnavailable
+    return repository

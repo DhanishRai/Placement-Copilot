@@ -1,5 +1,8 @@
 .ov-preview-control { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: 1.5rem; font-size: .82rem; color: var(--muted); }
 .ov-preview-control select { min-height: 2.6rem; max-width: 100%; border: 1px solid var(--line); background: white; padding: .45rem; color: var(--text); }
+.ov-history-compare { padding: 1rem; border: 1px solid var(--line); background: white; }
+.ov-history-compare h2 { font-size: 1rem; }
+.ov-history-compare p { color: var(--muted); font-size: .88rem; margin-top: .35rem; }
 .ov-start {
   display: flex;
   align-items: flex-start;

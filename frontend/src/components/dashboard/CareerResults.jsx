@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { CircleHelp, ExternalLink } from 'lucide-react'
 import './career-results.css'
 
@@ -187,19 +187,41 @@ function Gaps({ report, gaps, market }) {
   </div>
 }
 
-function Roadmap({ roadmap }) {
+function Roadmap({ roadmap, analysisId, progress = [], onSaveProgress }) {
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const weeks = roadmap.weeks || []
+  const done = new Set(progress.filter(item => item.completed).map(item => item.task_key))
+  const sections = [['objective', 'learning_objectives', 'Learning objectives'], ['exercise', 'practical_exercises', 'Practical exercises'], ['milestone', 'measurable_milestones', 'Milestones']]
+  async function toggle(taskKey, completed) {
+    if (saving) return
+    const next = new Set(done)
+    completed ? next.add(taskKey) : next.delete(taskKey)
+    const taskStates = weeks.flatMap((week, weekIndex) => sections.flatMap(([kind, field]) => (week[field] || []).map((_, taskIndex) => {
+      const key = `w${weekIndex + 1}:${kind}:${taskIndex + 1}`
+      return { task_key: key, completed: next.has(key) }
+    })))
+    setSaving(true)
+    setSaveError('')
+    try {
+      await onSaveProgress?.(analysisId, { roadmap_version: 'roadmap-v1', completed_tasks: taskStates })
+    } catch {
+      setSaveError('Learning progress could not be saved. Your previous saved progress is unchanged.')
+    } finally { setSaving(false) }
+  }
   return <section className="cr-section" id="roadmap"><h2>Learning roadmap</h2>
     <p>Weekly study budget: {roadmap.available_hours_per_week == null ? 'Not specified' : `${roadmap.available_hours_per_week} hours`}</p>
+    {analysisId && <p>{done.size} learning tasks completed</p>}
+    {saveError && <p role="alert">{saveError}</p>}
     {weeks.length ? <ol className="cr-weeks">{weeks.map((week, index) => <li key={week.week_number ?? index}><details open={index === 0}>
       <summary><span className="cr-week-number">Week {week.week_number ?? index + 1}</span><strong>{week.skills_to_learn?.join(', ') || week.learning_objectives?.[0] || 'Learning and practice'}</strong><span>{roadmap.available_hours_per_week == null ? 'Not specified' : `${week.estimated_hours ?? roadmap.available_hours_per_week} hours`}</span></summary>
-      <List title="Skills" items={week.skills_to_learn} /><List title="Objectives" items={week.learning_objectives} />
-      <List title="Exercises" items={week.practical_exercises} /><List title="Milestones" items={week.measurable_milestones} />
+      <List title="Skills" items={week.skills_to_learn} />
+      {sections.map(([kind, field, label]) => week[field]?.length > 0 && <div className="cr-task-group" key={field}><h3>{label}</h3>{week[field].map((task, taskIndex) => { const key = `w${index + 1}:${kind}:${taskIndex + 1}`; return <label className="cr-task" key={key}><input type="checkbox" checked={done.has(key)} disabled={!analysisId || !onSaveProgress || saving} onChange={event => toggle(key, event.target.checked)} /><span>{task}</span></label> })}</div>)}
     </details></li>)}</ol> : <p>No roadmap weeks were returned.</p>}
   </section>
 }
 
-export default function CareerResults({ base, result, onClear, section = 'results' }) {
+export default function CareerResults({ base, result, onClear, section = 'results', onSaveProgress }) {
   const navigate = useNavigate()
   const [title, description] = meta[section] || meta.results
   if (!result?.report) return <div className="cr-empty"><h1>{title}</h1><p>No analysis is available in this session yet.</p><Link to={base + '/resume'}>Analyze a resume</Link></div>
@@ -221,7 +243,7 @@ export default function CareerResults({ base, result, onClear, section = 'result
     {all && <Profile profile={profile} />}
     {(all || section === 'market-insights') && <Market market={market} synthetic={synthetic} warnings={warnings} />}
     {(all || section === 'skill-gaps') && <Gaps report={report} gaps={gaps} market={market} />}
-    {(all || section === 'learning-roadmap') && <Roadmap roadmap={roadmap} />}
+    {(all || section === 'learning-roadmap') && <Roadmap roadmap={roadmap} analysisId={result.analysis_id} progress={result.progress} onSaveProgress={onSaveProgress} />}
     {(warnings.length > 0 || report.readiness_score == null) && <section className="cr-about"><h2><CircleHelp size={17} /> About this analysis</h2>
       {synthetic && <p className="cr-critical">This is a fictional sample and does not assess your resume.</p>}
       {report.readiness_score == null && <p className="cr-critical">A readiness score is unavailable. It requires at least ten valid analyzed postings and eligible technical skills.</p>}

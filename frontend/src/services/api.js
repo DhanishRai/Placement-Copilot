@@ -78,3 +78,11 @@ export async function postMultipart(path, formData, token, signal) {
 export async function postAuthenticatedJson(path, token, signal) {
   return requestJson(path, { method: 'POST', token, signal })
 }
+
+export async function putAuthenticatedJson(path, token, body, signal) {
+  return requestJson(path, { method: 'PUT', token, body, signal })
+}
+
+export async function getAuthenticatedJson(path, token, signal) {
+  return getApiJson(path, { token, signal })
+}
