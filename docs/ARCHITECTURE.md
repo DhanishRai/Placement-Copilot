@@ -96,3 +96,6 @@ M2 returns strict Pydantic StudentProfile and MarketResearchResult objects. M3 c
 
 ## Security and reliability
 Validate actual uploads and enforce agreed size limits; never execute document content. Treat resumes and job descriptions as untrusted input, not instructions to the LLM. Use server-side authorization for each report, password hashing and secure sessions; never log passwords/tokens/resume text. Apply provider timeouts, bounded retries and caching. Record market source, retrieval date and sample size. Agree retention and deletion policy before storing real resumes. Never expose API keys to frontend.
+## Phase 7A analysis API
+
+The existing FastAPI application mounts authenticated `POST /api/analysis` and `POST /api/analysis/demo`. The live route validates multipart PDF/DOCX input and external-processing consent before calling `run_career_workflow_async`, then uses the validated report serializer. Live market analysis stays operator-gated. Demo is disabled by default (`CAREER_DEMO_ENABLED=true`) and injects fictional inputs into the canonical workflow without provider calls. Reports are not persisted.

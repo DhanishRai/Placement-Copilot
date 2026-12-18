@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .api.auth import router as auth_router
+from .api.analysis import router as analysis_router
 from .auth.limits import LoginLimiter
 from .auth.security import AuthConfigurationError, token_settings
 from .api.health import router
@@ -28,6 +29,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Career Co-Pilot API", lifespan=lifespan)
     app.include_router(router)
     app.include_router(auth_router)
+    app.include_router(analysis_router)
     app.state.login_limiter = LoginLimiter()
 
     @app.exception_handler(RequestValidationError)
