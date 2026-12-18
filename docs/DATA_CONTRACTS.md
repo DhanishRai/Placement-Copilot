@@ -58,6 +58,12 @@ The initial integrated readiness score is "Resume-based technical skill coverage
 
 The canonical run_career_workflow_async boundary runs resume extraction in a worker thread, awaits profiler and market providers concurrently on the caller's event loop, then invokes the shared repaired LangGraph with validated dependency results in a worker thread. This is an integration adapter, not a production API response contract.
 
+### Phase 6I-C4 offline pipeline verification
+
+The canonical async entry point has an offline integration test from synthetic PDF and DOCX bytes through CareerReport serialization. Tests inject deterministic implementations at the existing Gemini provider protocols and JSearch HTTP transport while executing the actual resume extraction/preprocessing, ProfilerAgent validation, job response parsing/collection/filtering/deduplication, MarketResearchAgent parsing/evidence validation/aggregation, validated C3 adapters, graph join, gap analysis, readiness scoring and deterministic Mentor roadmap. All generated postings use synthetic identifiers and the reports retain `data_mode: synthetic`; no fixture represents live or cached postings.
+
+The synthetic scoring cases calculate expected demand weights independently and verify full, partial, zero and alias-based coverage, explicit versus inferred credit, category exclusions, insufficient samples and zero eligible technical demand. These test outputs are not student assessments. This phase introduces no production API response schema, endpoint, persistence or live provider guarantee.
+
 ## Semantic constraints
 - Market sample_size equals count of deduplicated, relevant analyzed postings. For each skill, demand_frequency = posting_count / sample_size (0–1); count each skill once per posting. Do not divide by zero; return empty skills and warning for zero samples. Evidence IDs must refer to actual postings in the result. Required vs preferred distinction may be added after agreement if supported by evidence.
 - Similarity is the cosine similarity of embeddings (−1 to 1); null when not calculated. Do not treat similarity alone as verified skill equivalence. Member 3 owns alias map and thresholds; record and test them.

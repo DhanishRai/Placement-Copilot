@@ -79,6 +79,12 @@ backend/app/workflow/adapters.py validates Member 2 profile and market outputs, 
 
 MarketSkill category is technical, soft, mixed or unknown. New aggregation is schema 0.2; 0.1 is accepted and missing category means unknown. Only technical skills are scored. Ten analyzed postings is the minimum integration scoring policy.
 
+## Phase 6I-C4 offline end-to-end verification
+
+`run_career_workflow_async` is exercised with in-memory synthetic PDF and DOCX files. Its existing extraction path calls the canonical `extract_resume` and preprocessing once in a worker thread. It then awaits wrappers around the actual `ProfilerAgent` and `MarketResearchAgent` concurrently before invoking the shared LangGraph with their validated outputs. The profiler runs its normal JSON schema and evidence validation. Market Research runs the normal `collect_jobs` path, `JSearchProvider` response parsing, deduplication, relevance filtering, `MarketResearchAgent` structured-response parsing/evidence validation and category-preserving aggregation. Member 3's real gap, scoring and deterministic mentor implementations execute in the graph; optional semantic embeddings and Mentor LLM personalization are disabled in this offline verification.
+
+Only the external provider boundaries are substituted: Gemini-compatible interfaces return deterministic structured JSON, and JSearch uses `httpx.MockTransport` with synthetic response records. The test disables local dotenv loading and uses no credentials, live services, model downloads or external network. Fixture provenance is marked `synthetic` throughout. This verifies the integration composition and does not establish live provider connectivity or add a FastAPI analysis endpoint or report persistence.
+
 ## Authentication persistence (Phase 6M)
 
 React calls FastAPI on port 8001. Only the backend reads `MONGODB_URI` and `MONGODB_DB_NAME`. In `backend/app/database/session.py` the FastAPI lifespan opens one pooled synchronous PyMongo client per process, pings the server and creates the unique email index before making the repository available. Startup and shutdown database work runs in a thread pool. Authentication endpoints are synchronous FastAPI handlers. The public health endpoint reports process liveness.

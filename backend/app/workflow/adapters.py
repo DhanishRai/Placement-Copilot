@@ -16,6 +16,7 @@ from app.agents.errors import (
 from app.market.errors import (
     MarketConfigurationError, MarketAuthenticationError, MarketRateLimitError,
     MarketTimeoutError, MarketProviderError, InvalidMarketResponseError,
+    MarketAnalysisError,
 )
 from app.schemas.market_research import MarketResearchResult
 from app.schemas.student_profile import StudentProfile
@@ -195,7 +196,7 @@ def translate_provider_error(exc: Exception, node: str) -> Exception:
         return InvalidStudentProfileError("Profiler response failed validation.", node="profiler", details=details)
     if isinstance(exc, (MarketConfigurationError, MarketAuthenticationError,
                         MarketRateLimitError, MarketTimeoutError, MarketProviderError,
-                        InvalidMarketResponseError)):
+                        InvalidMarketResponseError, MarketAnalysisError)):
         return MarketProviderFailureError("Market research provider failed.", node="market_research", details=details)
     return WorkflowExecutionFailureError("An unexpected workflow dependency failed.", node=node, details=details)
 
