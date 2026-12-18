@@ -1,0 +1,75 @@
+{
+  "data_mode": "synthetic",
+  "target_role": "Junior Data Analyst",
+  "sample_size": 2,
+  "retrieved_at": "2026-12-17T12:30:00Z",
+  "source_metadata": {
+    "source": "synthetic_fixture",
+    "query": "Junior Data Analyst",
+    "location": "Remote",
+    "is_synthetic": true
+  },
+  "postings": [
+    {
+      "posting_id": "syn-post-001",
+      "title": "Junior Data Analyst",
+      "company": "Synthetic Analytics Corp",
+      "location": "Remote",
+      "skills": [
+        "Python",
+        "SQL",
+        "Excel"
+      ],
+      "data_mode": "synthetic"
+    },
+    {
+      "posting_id": "syn-post-002",
+      "title": "Business Intelligence Analyst",
+      "company": "Fictional Insights Ltd",
+      "location": "Bengaluru",
+      "skills": [
+        "SQL",
+        "Excel",
+        "Power BI"
+      ],
+      "data_mode": "synthetic"
+    }
+  ],
+  "market_skills": [
+    {
+      "skill_name": "SQL",
+      "posting_count": 2,
+      "demand_frequency": 1.0,
+      "evidence_posting_ids": [
+        "syn-post-001",
+        "syn-post-002"
+      ]
+    },
+    {
+      "skill_name": "Excel",
+      "posting_count": 2,
+      "demand_frequency": 1.0,
+      "evidence_posting_ids": [
+        "syn-post-001",
+        "syn-post-002"
+      ]
+    },
+    {
+      "skill_name": "Python",
+      "posting_count": 1,
+      "demand_frequency": 0.5,
+      "evidence_posting_ids": [
+        "syn-post-001"
+      ]
+    },
+    {
+      "skill_name": "Power BI",
+      "posting_count": 1,
+      "demand_frequency": 0.5,
+      "evidence_posting_ids": [
+        "syn-post-002"
+      ]
+    }
+  ]
+}
+

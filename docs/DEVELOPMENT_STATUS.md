@@ -115,6 +115,29 @@ Completed on local main at base 702ccf1. Member 1 maintains the original Member 
 
 Next proposed phase is 6I-C2 for review of producer/consumer adapters, sync/async coordination and dependency bounds. The workflow was verified with injected offline providers. Member 2's reported live market-provider error remains unresolved. No shared contract approval or live-provider verification occurred in this phase.
 
+## Member 1 - Phase 6I-C2 canonical module and dependency consolidation (2026-12-18)
+
+Completed the approved copy plan on local main at base 04261b6. Original Member 2 and Member 3 directories and their attribution are preserved. Member 1 maintains the Member 3 modules. The root FastAPI, MongoDB authentication and frontend remain the product foundation.
+
+- Added 30 runtime files under backend/app, 23 test modules, 10 separate synthetic fixtures and three test package markers. The package roots are app, agents, resume, schemas, market, intelligence and workflow. See ARCHITECTURE.md for responsibility by path. Member 3's agent initializer exports remain available. Seven copied tests dropped standalone path insertion and three now use a relative semantic-test helper import.
+- Updated backend/requirements.txt, backend/requirements-dev.txt, backend/.env.example and docs/{PROJECT_CONTEXT,ARCHITECTURE,DEVELOPMENT_STATUS}.md. Runtime pins retain fastapi 0.165.0, uvicorn 0.30.0, pwdlib[argon2] 0.4.2, PyJWT 2.15.1, email-validator 2.4.0, pymongo 4.20.3 and python-dotenv 1.2.4. Direct AI/runtime pins are pydantic 2.14.4, pdfplumber 0.11.11, python-docx 1.2.0, google-genai 3.11.1, httpx 0.28.1, numpy 2.5.5 and langgraph 0.6.11. Dev adds pytest 9.2.0, reportlab 5.1.3, pypdf 7.4.0 and Pillow 13.0.0. The optional model-backed path retains sentence-transformers >=3.3,<4 for later evaluation.
+- The backend example documents GEMINI_API_KEY and GEMINI_MODEL, JOB_MARKET_PROVIDER, JSEARCH_API_KEY, JOB_MARKET_COUNTRY, JOB_MARKET_LANGUAGE, JOB_MARKET_MAX_PAGES, JOB_MARKET_CACHE_TTL_SECONDS, MARKET_ANALYSIS_BATCH_SIZE, MARKET_ANALYSIS_MAX_POSTINGS, MARKET_ANALYSIS_MIN_SAMPLE_SIZE, MARKET_ANALYSIS_ALLOW_LIVE_LLM, PROFILER_MAX_INPUT_CHARACTERS, LLM_TIMEOUT_SECONDS and LLM_MAX_RETRIES. Provider keys are blank and live market LLM processing defaults off. Batch size 1 and posting cap 4 are low-cost development overrides for code defaults 5 and 30. The market analyzer warns below 10 by default. The separate scorer returns an absent score for inadequate data under its own configuration (default minimum 1). Connecting the two policies requires an explicit integration decision.
+- Security finding: the previously tracked JWT example matched the local backend configuration in a value-redacted comparison. The example is now blank. The real configuration was left untouched. Treat the old value as exposed, rotate it privately wherever used and restart affected instances. Historical Git objects still retain the value.
+- Verification used only the previously approved Python 3.13.7 candidate. From backend, the PowerShell commands were:
+
+```powershell
+$python = "$env:TEMP/career-c2-dc32a01b559747b1afde6082625fdf9d/Scripts/python.exe"
+$env:TEST_MONGODB_URI = 'mongodb://127.0.0.1:27017/'
+$env:MONGODB_URI = $env:TEST_MONGODB_URI
+$env:MONGODB_DB_NAME = 'career_test_c2_suite'
+& $python -B -m pytest -q tests -rs --tb=short -p no:cacheprovider --junitxml="$env:TEMP/career-c2-dc32a01b559747b1afde6082625fdf9d/results.xml"
+& $python -m pip check
+```
+
+- Single-process result: **336 passed, 0 failed, 1 skipped, 4 warnings in 21.58 s**. JUnit breakdown: Member 1 30 passed; Member 2 208 passed; Member 3 98 passed, 1 optional real-embedding evaluation skipped because sentence-transformers is absent. Warnings were FastAPI telemetry, LangGraph serializer defaults, the synthetic duplicate ZIP entry, and the intentional wrong-algorithm JWT fixture. Dependency check: no broken requirements.
+- Imported all 41 canonical app Python files and verified resolved file paths; the member trees were absent from the interpreter search path. Compared all 28 non-overlapping copied runtime files and all 10 fixtures byte-for-byte with their respective originals, including the repaired graph. With dotenv loading disabled in the startup probe, actual existing local JWT configuration, a separate loopback test database, and both provider keys absent, FastAPI completed lifespan startup, health returned 200 and unauthenticated /me returned 401. Frontend command from frontend: `npm.cmd run build`, passed, 1,632 modules, 4.74 s.
+- Pending for later review: extraction argument conversion, field and provenance mappings, async agent calls from the sync graph, provider-error translation, shared schema approval and sample-size policy. The default profiler/market lookup paths remain deliberately unwired. The live market-agent error, Gemini/JSearch verification, optional real embeddings and production analysis endpoints remain open. Empty market results and upstream failures remain separate. No live provider calls, model downloads, shared-contract changes or end-to-end production analysis were part of this phase.
+
 ## Shared blockers
 
 Shared agent schemas, LLM and job provider need team approval. Member 2 and Member 3 implementation status remains pending confirmation.

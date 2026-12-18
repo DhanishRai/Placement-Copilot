@@ -8,7 +8,7 @@ A multi-agent system for personalized career readiness for engineering students 
 - Clario-inspired landing page and login/signup UI completed (redesign phases 1–4).
 - The FastAPI foundation is available. Backend signup, login and current-user APIs use the approved Phase 6C bearer contract. The existing React integration has passed browser authentication checks against local MongoDB. Atlas deployment verification is pending.
 - The protected dashboard shell and overview are implemented. Analysis data integration is pending.
-- Member 2 and Member 3 implementation status is not yet verified.
+- Phase 6I-C2 consolidated the independently tested Member 2 and Member 3 Python modules into the root backend. Member 2 authored resume processing, profiling and market research. Member 3 authored matching, scoring, mentoring and orchestration, now maintained by Member 1. The canonical offline suite passes. Provider verification, shared schema and async adapters, and the analysis API remain pending.
 
 ## Technology decisions
 | Layer | Planned technology | Status |
@@ -19,11 +19,11 @@ A multi-agent system for personalized career readiness for engineering students 
 | Database | MongoDB Atlas, synchronous PyMongo, Pydantic | Approved by Member 1 in Phase 6M; local MongoDB integration verified |
 | Authentication | Argon2id with pwdlib, HS256 JWT bearer with PyJWT | Approved for Phase 6C; 15-minute default access tokens |
 | Validation | Pydantic | Proposed shared contract implementation |
-| Resume | pdfplumber, python-docx | Proposed |
+| Resume | pdfplumber, python-docx | Canonical extraction and validation tested |
 | LLM | Gemini API | Proposed; confirm provider/model and credentials setup |
-| Market | Adzuna or another legitimate accessible provider | Proposed; verify coverage, terms, quota |
+| Market | JSearch | Implemented collection module; live access, coverage and rights require verification |
 | Matching | Exact matching baseline, Sentence Transformers and cosine similarity | Proposed |
-| Orchestration | LangGraph | Agreed responsibility; implementation not verified |
+| Orchestration | LangGraph | Repaired graph verified with injected offline providers on 0.6.11 |
 | Testing | Pytest, existing frontend checks | Proposed; inspect tools |
 
 Keep existing dependencies and routes until audited. Do not replace working technology without approval. No new feature such as interview simulation or placement prediction is implied by this plan.
