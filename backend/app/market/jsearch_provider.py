@@ -14,6 +14,7 @@ import httpx
 from dotenv import load_dotenv
 
 from app.schemas.job_posting import JobPosting
+from .country_normalization import normalize_provider_country
 from .errors import (MarketAuthenticationError, MarketConfigurationError,
     MarketProviderError, MarketRateLimitError, MarketTimeoutError,
     InvalidMarketResponseError)
@@ -47,6 +48,38 @@ class JSearchProvider:
     @staticmethod
     def build_query(role: str, location: str) -> str:
         return f"entry level {role} jobs in {location}"
+
+    @staticmethod
+    def _posting_location(raw: dict) -> str | None:
+        """Preserve provider location components without inferring a country.
+
+        The confirmed ISO alpha-2 value ``IN`` is normalized to ``India``.
+        Other unsupported codes are preserved verbatim and are not inferred from
+        the request parameters.
+        """
+        location = raw.get("job_location")
+        if not location:
+            components = [raw.get(key) for key in ("job_city", "job_state") if raw.get(key)]
+            location = ", ".join(components) or None
+
+        country = raw.get("job_country")
+        if country is None or country == "":
+            return location
+        if not isinstance(country, str):
+            raise ValueError("job_country must be text when present")
+        country = normalize_provider_country(country)
+        if not country:
+            return location
+        if location is None or location == "":
+            return country
+        if not isinstance(location, str):
+            # Leave malformed location data for strict JobPosting validation.
+            return location
+
+        for component in location.split(","):
+            if normalize_provider_country(component).casefold() == country.casefold():
+                return location
+        return f"{location}, {country}"
 
     async def search(self, target_role: str, location: str) -> tuple[list[JobPosting], list[str]]:
         if not self._api_key:
@@ -123,10 +156,7 @@ class JSearchProvider:
                 for raw in jobs:
                     try:
                         if not isinstance(raw, dict): raise ValueError("not an object")
-                        location_text = raw.get("job_location")
-                        if not location_text:
-                            components = [raw.get(k) for k in ("job_city", "job_state", "job_country") if raw.get(k)]
-                            location_text = ", ".join(components) or None
+                        location_text = self._posting_location(raw)
                         posting = JobPosting(source_id=raw.get("job_id"), source="JSearch",
                             source_url=raw.get("job_apply_link"), title=raw.get("job_title"),
                             company=raw.get("employer_name"), location=location_text,

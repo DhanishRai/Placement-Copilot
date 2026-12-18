@@ -73,6 +73,7 @@ class GeminiProvider:
         load_local_environment()
         self._api_key = api_key or os.getenv("GEMINI_API_KEY")
         self.model = model or os.getenv("GEMINI_MODEL")
+        self.last_response_metadata: dict[str, int | bool | str | None] | None = None
         if not self._api_key:
             raise ProfilerConfigurationError("GEMINI_API_KEY is not configured.")
         if not self.model:
@@ -91,6 +92,7 @@ class GeminiProvider:
                                        response_schema: dict, timeout: float = REQUEST_TIMEOUT_SECONDS,
                                        max_output_tokens: int = 8192) -> str:
         """Call Gemini with separate instructions and untrusted structured document input."""
+        self.last_response_metadata = None
         client = None
         try:
             client = genai.Client(
@@ -117,8 +119,23 @@ class GeminiProvider:
                         client.aio.models.generate_content(**request),
                         timeout=min(timeout, remaining),
                     )
-                    result = getattr(response, "text", None)
-                    if not result:
+                    try:
+                        result = getattr(response, "text", None)
+                    except Exception as exc:
+                        # Some SDK response shapes raise while deriving `.text`
+                        # (for example, an empty candidate list). Preserve only
+                        # safe response metadata and a typed, body-free error.
+                        self.last_response_metadata = _safe_response_metadata(
+                            response, None, max_output_tokens=max_output_tokens,
+                        )
+                        raise ProfilerProviderError(
+                            "Gemini response text could not be extracted.",
+                            original_exception_type=type(exc).__name__, category="invalid_response",
+                        ) from exc
+                    self.last_response_metadata = _safe_response_metadata(
+                        response, result, max_output_tokens=max_output_tokens,
+                    )
+                    if not isinstance(result, str) or not result.strip():
                         raise ProfilerProviderError("Gemini returned no structured response.",
                             original_exception_type="EmptyStructuredResponse", category="invalid_response")
                     return result
@@ -171,3 +188,35 @@ class GeminiProvider:
                     raise ProfilerProviderError("Gemini client cleanup failed.",
                         original_exception_type=type(exc).__name__, http_status=status,
                         category=_failure_category(exc, status)) from exc
+
+
+def _safe_response_metadata(response, text: str | None, *, max_output_tokens: int) -> dict:
+    """Copy only bounded SDK response metadata; never retain response text."""
+    candidates = getattr(response, "candidates", None)
+    candidate = candidates[0] if isinstance(candidates, list) and candidates else None
+    finish_reason = getattr(candidate, "finish_reason", None) if candidate is not None else None
+    finish_reason = getattr(finish_reason, "value", finish_reason)
+    allowed_reasons = {item.value for item in types.FinishReason}
+    if not isinstance(finish_reason, str) or finish_reason not in allowed_reasons:
+        finish_reason = "UNKNOWN" if candidate is not None and getattr(candidate, "finish_reason", None) is not None else None
+
+    usage = getattr(response, "usage_metadata", None)
+
+    def count(name: str) -> int | None:
+        value = getattr(usage, name, None) if usage is not None else None
+        return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+    response_text = text if isinstance(text, str) else ""
+    return {
+        "finish_reason": finish_reason,
+        "input_token_count": count("prompt_token_count"),
+        "output_token_count": count("candidates_token_count"),
+        "thinking_token_count": count("thoughts_token_count"),
+        "total_token_count": count("total_token_count"),
+        "configured_max_output_tokens": max_output_tokens,
+        "response_character_count": len(response_text),
+        "response_text_empty": not response_text.strip(),
+        "response_ends_with_json_closer": response_text.rstrip().endswith(("}", "]")),
+        "json_parse_succeeded": None,
+        "json_parse_error_position": None,
+    }

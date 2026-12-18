@@ -6,6 +6,7 @@ import re
 import unicodedata
 
 from app.schemas.job_posting import JobPosting
+from .country_normalization import canonical_country_name, location_country_components
 
 JUNIOR = re.compile(r"\b(fresher|fresh graduate|entry[- ]level|junior|trainee|graduate engineer|intern(ship)?)\b", re.I)
 SENIOR = re.compile(r"\b(senior|sr\.?|lead|principal|director|head of|manager|staff)\b", re.I)
@@ -40,8 +41,17 @@ def filter_postings(postings: list[JobPosting], target_role: str,
             rejected += 1; continue
         if location:
             loc = _norm(job.location)
+            expected_country = canonical_country_name(location)
+            observed_countries = location_country_components(job.location)
+            if expected_country and any(country != expected_country for country in observed_countries):
+                rejected += 1; continue
             if re.search(r"\b(remote|work from anywhere)\b", loc):
                 if not re.search(rf"\b{re.escape(_norm(location))}\b", job.description, re.I):
+                    rejected += 1; continue
+            elif loc and expected_country:
+                components = [part.strip() for part in loc.split(",")]
+                terminal_country = canonical_country_name(components[-1]) if components else None
+                if terminal_country != expected_country:
                     rejected += 1; continue
             elif loc and _norm(location) not in loc:
                 rejected += 1; continue
