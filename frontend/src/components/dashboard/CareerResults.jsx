@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { useMemo } from 'react'
+import { CircleHelp, ExternalLink } from 'lucide-react'
 import './career-results.css'
 
 const meta = {
@@ -13,18 +15,69 @@ function List({ title, items, render = item => item }) {
   return <div className="cr-list"><h3>{title}</h3><ul>{items.map((item, index) => <li key={index}>{render(item)}</li>)}</ul></div>
 }
 
+export function ReadinessRing({ value, label = 'Career readiness' }) {
+  const valid = typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100
+  const progress = valid ? value : 0
+  return <div className="cr-ring-wrap"><div className="cr-ring" role="img" aria-label={valid ? `${label}: ${value}%` : `${label}: not available`} style={{ '--ring-progress': `${progress * 3.6}deg` }}><div><strong>{valid ? `${value}%` : '—'}</strong><small>{valid ? label : 'Not available'}</small></div></div></div>
+}
+
 function GapList({ title, items }) {
   return <List title={title} items={items} render={skill => <>
     <strong>{skill.market_skill}</strong> <span>· {skill.priority} priority</span>
-    {skill.student_skill && <span> · Resume: {skill.student_skill}</span>}
-    {skill.posting_count > 0 && <span> · {skill.posting_count} posting{skill.posting_count === 1 ? '' : 's'}</span>}
-    {skill.match_method && <span> · {skill.match_method} match</span>}
-    {skill.student_evidence_origins?.length > 0 && <p>Resume origins: {skill.student_evidence_origins.join(', ')}</p>}
-    {skill.rationale && <p>{skill.rationale}</p>}
+    {skill.status === 'matched' && <span> · Found in your resume</span>}
+    {skill.status === 'missing' && <span> · Not found in your resume</span>}
+    {skill.status === 'partial' && <span> · Some related experience found</span>}
+    {skill.posting_count > 0 && <span> · {skill.posting_count}{Number.isInteger(skill.sample_size) ? ` of ${skill.sample_size}` : ''} jobs · {Math.round((skill.demand_frequency || 0) * 100)}%</span>}
+    {skill.unmet_prerequisites?.length > 0 && <p>Build these first: {skill.unmet_prerequisites.join(', ')}</p>}
   </>} />
 }
 
-function Summary({ report, market, gaps, result }) {
+function demandLabel(skill, sampleSize) {
+  const count = Number.isInteger(skill?.posting_count) ? skill.posting_count : null
+  const frequency = Number.isFinite(skill?.demand_frequency) ? Math.round(skill.demand_frequency * 100) : null
+  return [count == null ? null : `${count}${Number.isInteger(sampleSize) ? ` of ${sampleSize}` : ''} jobs`, frequency == null ? null : `${frequency}% of analyzed postings`].filter(Boolean).join(' · ')
+}
+
+function assessmentText({ profile, gaps, role, sampleSize, score }) {
+  const skills = (profile?.technical_skills || []).map(item => item?.name).filter(Boolean)
+  const matched = gaps?.matched_skills || []
+  const partial = gaps?.partial_skills || []
+  const missing = gaps?.missing_skills || []
+  const strengths = [...new Set([...matched.map(item => item.market_skill), ...skills])].slice(0, 3)
+  const alignment = sampleSize >= 10 ? 'The available job sample supports a comparison with current role requirements.' : `The comparison is provisional because only ${sampleSize ?? 0} postings were analyzed.`
+  const strengthSentence = strengths.length
+    ? `Your resume presents experience in ${strengths.join(', ')}, which gives you a starting point for ${role || 'your target role'}.`
+    : `Your resume provides a starting profile for ${role || 'your target role'}, although no matched technical strengths are available in this report.`
+  const coverageSentence = score == null
+    ? 'A readiness score is unavailable for this sample; this does not mean you are unqualified.'
+    : `The resume-based technical coverage score is ${score}%; it measures evidence coverage, not hiring likelihood or proven proficiency.`
+  const gapSentence = missing.length || partial.length
+    ? `${missing.length} skills were not found in the resume and ${partial.length} have partial matches; these are evidence gaps to review, not confirmed knowledge gaps.`
+    : 'No missing or partial technical evidence was identified in the analyzed requirements.'
+  return `${strengthSentence} ${alignment} ${coverageSentence} ${gapSentence}`
+}
+
+function recommendationsFor(gaps, roadmap) {
+  const missing = [...(gaps?.missing_skills || []), ...(gaps?.partial_skills || [])]
+    .sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.priority] ?? 3) - ({ high: 0, medium: 1, low: 2 }[b.priority] ?? 3) || (b.demand_frequency || 0) - (a.demand_frequency || 0))
+  const items = []
+  for (const skill of missing) {
+    const prereqs = skill.unmet_prerequisites || skill.prerequisites || []
+    const week = (roadmap?.weeks || []).find(entry => (entry.skills_to_learn || []).some(name => name === skill.market_skill))
+    if (prereqs.length) items.push(`Build ${prereqs.join(' and ')} before focusing on ${skill.market_skill}.`)
+    else if (week?.practical_exercises?.[0]) items.push(`${skill.market_skill}: ${week.practical_exercises[0]}`)
+    else items.push(`Review ${skill.market_skill} against the job evidence and choose a practical exercise to build experience.`)
+    if (items.length === 3) break
+  }
+  for (const week of roadmap?.weeks || []) {
+    if (items.length >= 3) break
+    const task = week.practical_exercises?.[0] || week.learning_objectives?.[0]
+    if (task && !items.includes(task)) items.push(task)
+  }
+  return items.slice(0, 3)
+}
+
+export function Summary({ report, market, gaps, result }) {
   const priorities = [...(gaps.missing_skills || []), ...(gaps.partial_skills || [])]
     .sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0)).slice(0, 5)
   return <section className="cr-section"><h2>Analysis summary</h2><dl className="cr-facts">
@@ -41,8 +94,8 @@ function Summary({ report, market, gaps, result }) {
 
 export function Profile({ profile }) {
   return <section className="cr-section"><h2>Resume profile</h2>
-    <List title="Technical skills" items={profile.technical_skills} render={item => <><strong>{item.name}</strong> · {item.origin}{item.evidence && <p>Evidence: {item.evidence}</p>}</>} />
-    <List title="Soft skills" items={profile.soft_skills} render={item => <><strong>{item.name}</strong> · {item.origin}{item.evidence && <p>Evidence: {item.evidence}</p>}</>} />
+    <TagList title="Technical skills" items={profile.technical_skills} />
+    <TagList title="Soft skills" items={profile.soft_skills} />
     <List title="Education" items={profile.education} render={item => [item.degree, item.institution, item.graduation_year, item.cgpa == null ? null : `CGPA ${item.cgpa}${item.cgpa_scale ? `/${item.cgpa_scale}` : ''}`].filter(Boolean).join(' · ')} />
     <List title="Projects" items={profile.projects} /><List title="Certifications" items={profile.certifications} />
     <List title="Internships" items={profile.internships} /><List title="Work experience" items={profile.work_experience} />
@@ -50,13 +103,24 @@ export function Profile({ profile }) {
   </section>
 }
 
+function TagList({ title, items = [] }) {
+  if (!items.length) return null
+  return <div className="cr-profile-block"><h3>{title}</h3><div className="cr-tags">{items.map((item, index) => <span className="cr-tag" key={`${item.name}-${index}`}>{item.name}{item.origin && <small> · {item.origin}</small>}
+    {item.evidence && <details><summary>Resume evidence</summary><p>{item.evidence}</p></details>}</span>)}</div></div>
+}
+
 function Market({ market, synthetic, warnings }) {
   const skills = [...(market.skills || [])].sort((a, b) => b.posting_count - a.posting_count)
   const postingsById = new Map((market.postings || []).map(post => [post.source_id, post]))
-  return <section className="cr-section"><h2>Market evidence</h2>
-    <p>{synthetic ? 'Fictional postings for demonstration only.' : 'Counts include successfully analyzed postings only.'} {market.sample_size ?? 0} analyzed posting{market.sample_size === 1 ? '' : 's'}.</p>
-    <div className="cr-demand" aria-label="Ranked skill demand">{skills.map(skill => <div className="cr-demand-row" key={skill.name}>
-      <div className="cr-demand-label"><strong>{skill.name}</strong><span>{skill.posting_count}/{market.sample_size} · {Math.round(skill.demand_frequency * 100)}% · {skill.category}</span></div>
+  const [topSkills, additionalSkills] = [skills.slice(0, 8), skills.slice(8)]
+  const postings = market.postings || []
+  const [topPostings, morePostings] = [postings.slice(0, 5), postings.slice(5)]
+  const postingCard = post => <article className="cr-job" key={post.source_id}>
+    <h3>{post.title || 'Job posting'}</h3><p>{[post.company, post.location, post.source].filter(Boolean).join(' · ')}</p>
+    {post.source_url && <a href={post.source_url} target="_blank" rel="noopener noreferrer">View source <ExternalLink size={14} /></a>}
+  </article>
+  const skillRow = skill => <div className="cr-demand-row" key={skill.name}>
+      <div className="cr-demand-label"><strong>{skill.name}</strong><span>{demandLabel(skill, market.sample_size)}{skill.category ? ` · ${skill.category}` : ''}</span></div>
       <div className="cr-demand-track"><span style={{ width: `${Math.max(0, Math.min(100, skill.demand_frequency * 100))}%` }} /></div>
       <details className="cr-supporting-postings"><summary>View supporting job postings ({skill.evidence_posting_ids.length})</summary>
         <ul>{skill.evidence_posting_ids.map(id => {
@@ -70,30 +134,65 @@ function Market({ market, synthetic, warnings }) {
           </li>
         })}</ul>
       </details>
-    </div>)}</div>
+    </div>
+  return <section className="cr-section"><h2>Market Insights</h2>
+    <div className="cr-market-meta"><span><strong>{market.sample_size ?? 0}</strong> analyzed job postings</span><span>{market.data_mode || 'Market data'}{market.retrieved_at ? ` · Retrieved ${new Date(market.retrieved_at).toLocaleDateString()}` : ''}</span></div>
+    <p>{synthetic ? 'Fictional postings for demonstration only.' : 'Demand reflects this analyzed sample, not the entire job market.'}</p>
+    <h3 className="cr-subhead">In-demand skills</h3><div className="cr-demand" aria-label="Ranked skill demand">{topSkills.map(skillRow)}</div>
+    {additionalSkills.length > 0 && <details className="cr-more"><summary>Show {additionalSkills.length} more skills</summary><div className="cr-demand">{additionalSkills.map(skillRow)}</div></details>}
     {!skills.length && <p>No validated skill requirements were extracted from this sample.</p>}
-    <List title="Original posting sources" items={market.postings} render={post => <>{post.title}{post.company && <> · {post.company}</>}{post.location && <> · {post.location}</>}{post.source && <> · {post.source}</>}{post.source_url && <a href={post.source_url} target="_blank" rel="noopener noreferrer"> View source</a>}</>} />
+    <h3 className="cr-subhead">Relevant job postings</h3><div className="cr-jobs">{topPostings.map(postingCard)}</div>
+    {morePostings.length > 0 && <details className="cr-more"><summary>Show {morePostings.length} more postings</summary><div className="cr-jobs">{morePostings.map(postingCard)}</div></details>}
     <p className="cr-method">{warnings.some(item => item.includes('Deterministic technical vocabulary')) ? 'Method: explicit technical vocabulary matches in original descriptions. Other skills may be missed.' : 'Method: structured analysis with posting-level evidence validation.'} Retrieved {market.retrieved_at ? new Date(market.retrieved_at).toLocaleString() : 'at an unavailable time'}.</p>
   </section>
 }
 
 function Gaps({ report, gaps, market }) {
-  return <><section className="cr-section"><h2>Technical readiness</h2>
-    <p className="cr-score">{report.readiness_score == null ? 'Unavailable for this sample' : `${report.readiness_score}%`}</p>
-    <p>Resume-based technical skill coverage against eligible job-market requirements. This is not a placement probability.</p>
-    <p><strong>Scoring method:</strong> {gaps.scoring_method || report.scoring_method || 'See report methodology.'}</p>
-    {report.readiness_score == null && <p>At least ten successfully analyzed relevant postings and eligible technical demand are required. Current sample: {market.sample_size ?? 0}.</p>}
-  </section><section className="cr-section"><h2>Skill comparison</h2>
-    <GapList title="Matched" items={gaps.matched_skills} /><GapList title="Partial" items={gaps.partial_skills} /><GapList title="Missing" items={gaps.missing_skills} />
-    {!gaps.skill_matches?.length && <p>No validated technical market requirements are available for gap analysis. This does not mean there are no skills to learn.</p>}
-  </section></>
+  const profile = report.student_profile?.source_profile || report.student_profile || {}
+  const groups = useMemo(() => {
+    const list = [...(gaps.missing_skills || []), ...(gaps.partial_skills || [])]
+    const rank = { high: 0, medium: 1, low: 2 }
+    return list.sort((a, b) => (rank[a.priority] ?? 3) - (rank[b.priority] ?? 3) || (b.demand_frequency || 0) - (a.demand_frequency || 0))
+      .reduce((out, item) => ((out[item.priority || 'other'] ||= []).push(item), out), {})
+  }, [gaps.missing_skills, gaps.partial_skills])
+  const missing = gaps.missing_skills || []
+  const topGaps = [...missing].sort((a, b) => ({ high: 0, medium: 1, low: 2 }[a.priority] ?? 3) - ({ high: 0, medium: 1, low: 2 }[b.priority] ?? 3) || (b.demand_frequency || 0) - (a.demand_frequency || 0)).slice(0, 5)
+  const recommendations = recommendationsFor(gaps, report.roadmap)
+  const paragraph = assessmentText({ profile, gaps, role: report.target_role, sampleSize: market.sample_size, score: report.readiness_score })
+  const conclusion = report.readiness_score == null
+    ? 'Your next step is to strengthen evidence for the most relevant skills and review this assessment when a sufficient market sample is available.'
+    : report.readiness_score >= 75
+      ? 'Your resume shows strong technical coverage in this sample. Focus on the high-demand areas above and demonstrate them in practical work.'
+      : 'Your resume has a useful foundation, with clear opportunities to build evidence in the high-demand areas above. Follow the roadmap in priority order.'
+  const detailed = [...(gaps.matched_skills || []), ...(gaps.partial_skills || []), ...(gaps.missing_skills || [])]
+  return <div className="cr-assessment">
+    <section className="cr-assessment-head"><div><p className="cr-eyebrow">Career assessment · {report.target_role || 'Target role'}</p><h2>Skill Gaps</h2><p>Resume-based technical skill coverage. This score is not a placement probability.</p></div><ReadinessRing value={report.readiness_score} /></section>
+    <section className="cr-assessment-section"><h3>Where you stand</h3><p>{paragraph}</p><div className="cr-counts"><span>{gaps.matched_skills?.length || 0} matched</span><span>{gaps.partial_skills?.length || 0} partial</span><span>{missing.length} not found in resume</span><span>{market.sample_size ?? 0} postings analyzed</span></div></section>
+    <section className="cr-assessment-section"><h3>Your biggest skill gaps</h3>
+      {topGaps.length ? <div className="cr-top-gaps">{topGaps.map((skill, index) => <div className="cr-top-gap" key={`${skill.market_skill}-${index}`}>
+        <div className="cr-demand-label"><strong>{skill.market_skill}</strong><span>{demandLabel(skill, market.sample_size)}{skill.priority ? ` · ${skill.priority} priority` : ''}</span></div>
+        <div className="cr-demand-track"><span style={{ width: `${Math.max(0, Math.min(100, (skill.demand_frequency || 0) * 100))}%` }} /></div>
+        {skill.unmet_prerequisites?.length > 0 && <p>Start with {skill.unmet_prerequisites.join(', ')}.</p>}
+      </div>)}</div> : <p>{market.sample_size ? 'No missing technical requirements were found in this report.' : 'There is not enough validated market evidence to identify skill gaps yet.'}</p>}
+    </section>
+    <section className="cr-assessment-section"><h3>What you should do next</h3>{recommendations.length ? <ol className="cr-next-steps">{recommendations.map((item, index) => <li key={index}>{item}</li>)}</ol> : <p>Review your matched skills and add project evidence to your resume where relevant.</p>}</section>
+    <section className="cr-assessment-conclusion"><h3>Overall assessment</h3><p>{conclusion}</p>{report.readiness_score == null && <small>Score unavailable: at least ten valid analyzed postings and eligible technical demand are required. This report contains {market.sample_size ?? 0} analyzed postings.</small>}</section>
+    <details className="cr-comparison"><summary>Detailed skill comparison and scoring</summary>
+      <div className="cr-counts"><span>{gaps.matched_skills?.length || 0} matched</span><span>{gaps.partial_skills?.length || 0} partial</span><span>{missing.length} not found in resume</span></div>
+      <GapList title="Matched skills" items={gaps.matched_skills} /><GapList title="Partial matches" items={gaps.partial_skills} /><GapList title="Not found in resume" items={missing} />
+      {!detailed.length && <p>No validated technical market requirements are available for comparison.</p>}
+      <p className="cr-scoring-note">{gaps.scoring_method || report.scoring_method || 'Readiness measures resume-based technical skill coverage against eligible job-market requirements.'}</p>
+      <p>Demand is calculated from successfully analyzed postings in this report. A skill not found in the resume may still be known by the student.</p>
+    </details>
+  </div>
 }
 
 function Roadmap({ roadmap }) {
+  const weeks = roadmap.weeks || []
   return <section className="cr-section" id="roadmap"><h2>Learning roadmap</h2>
     <p>Weekly study budget: {roadmap.available_hours_per_week == null ? 'Not specified' : `${roadmap.available_hours_per_week} hours`}</p>
-    {roadmap.weeks?.length ? <ol className="cr-weeks">{roadmap.weeks.map((week, index) => <li key={week.week_number}><details open={index === 0}>
-      <summary>Week {week.week_number}<span>{roadmap.available_hours_per_week == null ? 'Hours not specified' : `${week.estimated_hours} study hours`}</span></summary>
+    {weeks.length ? <ol className="cr-weeks">{weeks.map((week, index) => <li key={week.week_number ?? index}><details open={index === 0}>
+      <summary><span className="cr-week-number">Week {week.week_number ?? index + 1}</span><strong>{week.skills_to_learn?.join(', ') || week.learning_objectives?.[0] || 'Learning and practice'}</strong><span>{roadmap.available_hours_per_week == null ? 'Not specified' : `${week.estimated_hours ?? roadmap.available_hours_per_week} hours`}</span></summary>
       <List title="Skills" items={week.skills_to_learn} /><List title="Objectives" items={week.learning_objectives} />
       <List title="Exercises" items={week.practical_exercises} /><List title="Milestones" items={week.measurable_milestones} />
     </details></li>)}</ol> : <p>No roadmap weeks were returned.</p>}
@@ -123,6 +222,11 @@ export default function CareerResults({ base, result, onClear, section = 'result
     {(all || section === 'market-insights') && <Market market={market} synthetic={synthetic} warnings={warnings} />}
     {(all || section === 'skill-gaps') && <Gaps report={report} gaps={gaps} market={market} />}
     {(all || section === 'learning-roadmap') && <Roadmap roadmap={roadmap} />}
-    {warnings.length > 0 && <details className="cr-warnings"><summary>Warnings and technical limitations ({warnings.length})</summary><List title="Complete details" items={warnings} /></details>}
+    {(warnings.length > 0 || report.readiness_score == null) && <section className="cr-about"><h2><CircleHelp size={17} /> About this analysis</h2>
+      {synthetic && <p className="cr-critical">This is a fictional sample and does not assess your resume.</p>}
+      {report.readiness_score == null && <p className="cr-critical">A readiness score is unavailable. It requires at least ten valid analyzed postings and eligible technical skills.</p>}
+      {warnings.some(item => /incomplete|excluded.*posting/i.test(item)) && <p>Some job postings could not be validated, so they were excluded from the results.</p>}
+      <details className="cr-warnings"><summary>Technical details</summary><List title="Analysis notes" items={warnings} /></details>
+    </section>}
   </article>
 }

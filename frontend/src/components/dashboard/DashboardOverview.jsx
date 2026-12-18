@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, FileUp } from 'lucide-react'
 import { analysisService } from '../../services/analysis'
+import { ReadinessRing } from './CareerResults'
 import './overview.css'
 
 const sample = import.meta.env.DEV ? {
@@ -53,6 +54,27 @@ function AnalysisReport({ result, isSample }) {
   </article>
 }
 
+function CurrentReport({ report, base }) {
+  const market = report.market_research || {}
+  const gaps = report.gap_report || {}
+  const roadmap = report.roadmap || {}
+  const priorities = [...(gaps.missing_skills || []), ...(gaps.partial_skills || [])]
+    .sort((a, b) => (b.priority_score || 0) - (a.priority_score || 0)).slice(0, 3)
+  return <div className="ov-report">
+    <section className="ov-score-panel"><ReadinessRing value={report.readiness_score} />
+      <div><p className="ov-eyebrow">Your target role</p><h2>{report.target_role || 'Career analysis'}</h2><p>{market.sample_size ?? 0} analyzed job postings</p></div>
+    </section>
+    <div className="ov-stat-row"><div><strong>{gaps.matched_skills?.length || 0}</strong><span>Matched skills</span></div><div><strong>{gaps.missing_skills?.length || 0}</strong><span>To develop</span></div><div><strong>{gaps.partial_skills?.length || 0}</strong><span>Partial matches</span></div></div>
+    <section className="ov-section"><div className="ov-section-head"><h2>Next learning priorities</h2><Link to={base + '/skill-gaps'}>View skill gaps</Link></div>
+      {priorities.length ? <ol className="ov-priorities">{priorities.map((skill, i) => <li key={`${skill.market_skill}-${i}`}><strong>{skill.market_skill}</strong><span>{skill.priority} priority · {skill.posting_count} job{skill.posting_count === 1 ? '' : 's'}</span></li>)}</ol> : <p>No partial or missing skills were identified in this report.</p>}
+    </section>
+    <section className="ov-roadmap"><div><p className="ov-eyebrow">Your learning roadmap</p><h2>{roadmap.weeks?.length || 0} week plan</h2><p>{roadmap.available_hours_per_week == null ? 'Weekly hours not specified' : `${roadmap.available_hours_per_week} hours each week`}</p></div>
+      <Link className="px-button px-button--secondary" to={base + '/learning-roadmap'}>Open roadmap <ArrowUpRight size={16} /></Link>
+    </section>
+    <Link className="ov-market-link" to={base + '/market-insights'}>Explore market insights <ArrowUpRight size={16} /></Link>
+  </div>
+}
+
 function OverviewContent({ result, base, onRetry, isSample }) {
   switch (result.status) {
     case 'loading':
@@ -97,13 +119,11 @@ export default function DashboardOverview({ base, preview, analysisResult }) {
         <option value="new">New student</option><option value="sample">Completed analysis · Sample data</option>
       </select>
     </label>}
-    {!preview && analysisResult?.report && <section className="ov-start" aria-label="Current session analysis">
-      <div><h2>{analysisResult.execution_mode === 'synthetic_demo' ? 'Synthetic demonstration ready' : 'Your analysis is ready'}</h2>
-        <p>{analysisResult.execution_mode === 'synthetic_demo' ? 'Fictional candidate and synthetic market evidence.' : 'Your current session report is available.'}</p>
-        <p>Target role: {analysisResult.report.target_role}</p>
-        <Link className="px-button" to={base + '/results'}>View analysis results <ArrowUpRight aria-hidden="true" /></Link>
-      </div>
-    </section>}
+    {!preview && analysisResult?.report && <>
+      {analysisResult.execution_mode === 'synthetic_demo' && <p className="ov-sample">Synthetic demonstration · fictional candidate and market evidence</p>}
+      <CurrentReport report={analysisResult.report} base={base} />
+      <Link className="px-button ov-full-report" to={base + '/results'}>View full analysis <ArrowUpRight aria-hidden="true" /></Link>
+    </>}
     {(preview || !analysisResult?.report) && <OverviewContent base={base} result={overview} onRetry={retry} isSample={isSample} />}
   </div>
 }

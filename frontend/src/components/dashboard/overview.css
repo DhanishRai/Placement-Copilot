@@ -48,3 +48,20 @@
 .ov-list { margin: .65rem 0 0 1.3rem; list-style: disc; }
 ol.ov-list { list-style: decimal; }
 .ov-list li + li { margin-top: .35rem; }
+.ov-report { display: grid; gap: 1.15rem; }
+.ov-score-panel, .ov-roadmap { display: flex; align-items: center; gap: 1.3rem; justify-content: space-between; padding: 1.1rem; background: white; border: 1px solid var(--line); }
+.ov-score-panel h2, .ov-roadmap h2 { font-size: 1.2rem; }
+.ov-eyebrow { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+.ov-stat-row { display: grid; grid-template-columns: repeat(3,1fr); border: 1px solid var(--line); background: white; }
+.ov-stat-row div { padding: .9rem; display: grid; gap: .2rem; }
+.ov-stat-row div + div { border-left: 1px solid var(--line); }
+.ov-stat-row strong { font-size: 1.35rem; }
+.ov-stat-row span, .ov-priorities span { color: var(--muted); font-size: .82rem; }
+.ov-section-head { display: flex; justify-content: space-between; align-items: center; gap: .8rem; }
+.ov-section-head a, .ov-market-link { color: var(--action); font-weight: 600; font-size: .84rem; }
+.ov-priorities { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.ov-priorities li { display: flex; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.ov-market-link { display: flex; align-items: center; gap: .4rem; }
+.ov-full-report { width: fit-content; }
+.ov-report .cr-ring { width: 7.2rem; height: 7.2rem; }
+@media (max-width: 40rem) { .ov-score-panel, .ov-roadmap { align-items: flex-start; flex-wrap: wrap; } .ov-stat-row div { padding: .65rem .45rem; } .ov-priorities li { flex-direction: column; gap: .15rem; } }
