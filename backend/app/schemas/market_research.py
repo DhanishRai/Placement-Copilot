@@ -22,6 +22,7 @@ class StrictModel(BaseModel):
 
 class MarketSkill(StrictModel):
     name: str
+    category: Literal["technical", "soft", "mixed", "unknown"] = "unknown"
     posting_count: int = Field(ge=1)
     demand_frequency: float
     evidence_posting_ids: list[str]
@@ -68,8 +69,8 @@ class MarketResearchResult(StrictModel):
     @field_validator("schema_version")
     @classmethod
     def version_01(cls, value: str) -> str:
-        if value != "0.1":
-            raise ValueError("schema_version must be 0.1")
+        if value not in {"0.1", "0.2"}:
+            raise ValueError("schema_version must be 0.1 or 0.2")
         return value
 
     @field_validator("target_role")

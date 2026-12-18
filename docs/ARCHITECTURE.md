@@ -73,6 +73,12 @@ The root frontend and FastAPI application serve the product. Agent code runs as 
 | app/workflow/ | Member 3 graph, state, report and exceptions. Member 1 maintains the repaired parallel join. |
 | tests/, tests/member2/, tests/member3/ | Foundation tests and separate contributor test packages, each agent suite with its own synthetic fixtures |
 
+## Phase 6I-C3 integration boundary
+
+backend/app/workflow/adapters.py validates Member 2 profile and market outputs, maps safe typed errors and preserves the original models for report assembly. The async entry point extracts/preprocesses once in a worker thread, gathers profiling and market research concurrently on the active event loop, adapts the validated results to the graph's injected synchronous dependency interfaces, then calls the shared graph off-loop. The graph invokes each injected result adapter once and performs its existing synchronized join. It does not repeat extraction or provider calls. The graph's existing branch join remains the synchronization point for Gap Analysis. Resume extraction is offloaded once; its parser already performs preprocessing. The adapter supplies technical skills and category-tagged evidence only.
+
+MarketSkill category is technical, soft, mixed or unknown. New aggregation is schema 0.2; 0.1 is accepted and missing category means unknown. Only technical skills are scored. Ten analyzed postings is the minimum integration scoring policy.
+
 ## Authentication persistence (Phase 6M)
 
 React calls FastAPI on port 8001. Only the backend reads `MONGODB_URI` and `MONGODB_DB_NAME`. In `backend/app/database/session.py` the FastAPI lifespan opens one pooled synchronous PyMongo client per process, pings the server and creates the unique email index before making the repository available. Startup and shutdown database work runs in a thread pool. Authentication endpoints are synchronous FastAPI handlers. The public health endpoint reports process liveness.

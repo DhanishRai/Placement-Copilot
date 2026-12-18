@@ -154,14 +154,17 @@ def aggregate_market_research(collection: JobCollectionResult,
     analyses = _validated_analyses if _validated_analyses is not None else validation.analyses
     skill_postings: dict[str, set[str]] = {}
     labels: dict[str, set[str]] = {}
+    categories: dict[str, set[str]] = {}
     for posting_id, analysis in analyses.items():
         per_posting: dict[str, set[str]] = {}
-        for item in [*analysis.technical_skills, *analysis.soft_skills]:
-            key = unicodedata.normalize("NFC", item.name).strip().casefold()
-            per_posting.setdefault(key, set()).add(item.name.strip())
-        for key, display_candidates in per_posting.items():
+        for category, items in (("technical", analysis.technical_skills), ("soft", analysis.soft_skills)):
+            for item in items:
+                key = unicodedata.normalize("NFC", item.name).strip().casefold()
+                per_posting.setdefault(key, set()).add(category)
+                labels.setdefault(key, set()).add(item.name.strip())
+        for key, observed in per_posting.items():
+            categories.setdefault(key, set()).update(observed)
             skill_postings.setdefault(key, set()).add(posting_id)
-            labels.setdefault(key, set()).update(display_candidates)
 
     sample_size = len(collection.postings)
     skills = []
@@ -170,6 +173,7 @@ def aggregate_market_research(collection: JobCollectionResult,
         ordered_ids = sorted(posting_ids)
         skills.append({
             "name": display,
+            "category": ("mixed" if len(categories[key]) > 1 else next(iter(categories[key]))),
             "posting_count": len(posting_ids),
             "demand_frequency": len(posting_ids) / sample_size,
             "evidence_posting_ids": ordered_ids,
@@ -196,7 +200,7 @@ def aggregate_market_research(collection: JobCollectionResult,
             warnings.append("Synthetic fixture data; not live market postings.")
 
     return MarketResearchResult(
-        schema_version="0.1", target_role=collection.target_role,
+        schema_version="0.2", target_role=collection.target_role,
         location=collection.location, retrieved_at=collection.retrieved_at,
         data_mode=collection.data_mode, postings=collection.postings,
         sample_size=sample_size, skills=skills, warnings=warnings,

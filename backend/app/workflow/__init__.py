@@ -17,6 +17,7 @@ from app.workflow.graph import (
     WorkflowDependencyError,
     build_workflow_graph,
     run_career_workflow,
+    run_career_workflow_async,
     run_career_workflow_state,
 )
 from app.workflow.state import (
@@ -43,5 +44,6 @@ __all__ = [
     "WorkflowExecutionFailureError",
     "build_workflow_graph",
     "run_career_workflow",
+    "run_career_workflow_async",
     "run_career_workflow_state",
 ]

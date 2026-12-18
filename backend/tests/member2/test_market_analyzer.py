@@ -199,3 +199,41 @@ def test_qualification_classification_and_experience_evidence_remain_strict():
     with pytest.raises(UnsupportedMarketEvidenceError) as raised:
         validate_analysis_batch(collection, batch)
     assert raised.value.reason_code == "requirement_excerpt_not_in_description"
+
+
+def test_aggregation_preserves_skill_category_without_inflating_counts():
+    collection, batch = collection_and_batch()
+    first, second, third, fourth = batch.analyses
+    # Python is technical in one posting and soft in another.
+    first_python = first.technical_skills[0]
+    first = first.model_copy(update={
+        "technical_skills": first.technical_skills[1:],
+        "soft_skills": [*first.soft_skills, first_python],
+    })
+    # SQL appears twice across categories in one posting. It counts once.
+    sql = first.technical_skills[0]
+    first = first.model_copy(update={"soft_skills": [*first.soft_skills, sql]})
+    result = aggregate_market_research(collection, PostingAnalysisBatch(
+        analyses=[first, second, third, fourth]))
+    skills = {skill.name: skill for skill in result.skills}
+    assert skills["Python"].category == "mixed"
+    assert skills["communication skills"].category == "soft"
+    assert skills["SQL"].category == "mixed"
+    assert skills["SQL"].posting_count == 2
+    assert skills["SQL"].demand_frequency == 0.5
+    restored = MarketResearchResult.model_validate_json(result.model_dump_json(), strict=True)
+    assert {s.name: s.category for s in restored.skills} == {
+        name: skill.category for name, skill in skills.items()
+    }
+
+
+def test_new_aggregation_marks_technical_only_and_serializes_v02():
+    collection, batch = collection_and_batch()
+    result = aggregate_market_research(collection, batch)
+    assert result.schema_version == "0.2"
+    skills = {skill.name: skill for skill in result.skills}
+    assert skills["SQL"].category == "technical"
+    assert skills["communication skills"].category == "soft"
+    assert skills["SQL"].evidence_posting_ids == [
+        "synthetic-market-001", "synthetic-market-002"
+    ]

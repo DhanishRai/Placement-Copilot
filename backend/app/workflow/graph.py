@@ -11,6 +11,7 @@ installed in the environment (disclosing ``graph_backend='local_fallback'``).
 
 from __future__ import annotations
 
+import asyncio
 import operator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -609,5 +610,31 @@ def run_career_workflow(
             node="market_research",
         )
 
+    return report
+
+
+async def run_career_workflow_async(
+    file_bytes: bytes,
+    filename: str,
+    target_role: str,
+    location: str | None = None,
+    hours_per_week: float | int | None = None,
+    *,
+    use_llm: bool = False,
+    allow_synthetic_data: bool = False,
+    require_sufficient_market_data: bool = False,
+    require_semantic: bool = False,
+    dependencies: WorkflowDependencies | None = None,
+) -> CareerReport:
+    """Run async M2 providers and the existing shared graph without nested loops."""
+    from app.workflow.adapters import run_adapted_workflow_async
+    report = await run_adapted_workflow_async(
+        file_bytes, filename, target_role, location, hours_per_week,
+        use_llm=use_llm, allow_synthetic_data=allow_synthetic_data,
+        require_semantic=require_semantic, dependencies=dependencies,
+    )
+    if require_sufficient_market_data and report.readiness_score is None:
+        raise InsufficientMarketDataError("Insufficient technical market evidence for readiness scoring.",
+                                          node="market_research")
     return report
 

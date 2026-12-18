@@ -145,6 +145,16 @@ $env:MONGODB_DB_NAME = 'career_test_c2_suite'
 - Old-token rejection was not tested because no pre-rotation test token was available. Treating the old secret as exposed remains appropriate because it appeared in tracked history. Rotation is confirmed by the user, not independently checked against external deployments.
 - Reviewed all 72 Phase 6I-C2 files and the final diff. Staged and committed only the approved backend consolidation, tests, requirement/example and three documentation files. Phase 6I-C2 local commit: 68f14ba (feat(auth): JWT rotation). No push or history rewrite occurred. At report time main is 11 commits ahead of cached origin/main. The working tree is clean.
 
+## Member 1 - Phase 6I-C3 integration adapters (completed, 2026-12-18)
+
+Implemented the approved technical-only boundary, additive MarketSkill category and async invocation entry point. Offline adapters pass the complete canonical suite. Live end-to-end provider integration remains out of scope.
+
+- New backend/app/workflow/adapters.py validates Member 2 Pydantic profile and market outputs, filters technical skills for matching, preserves complete profile/market source data, applies the ten-posting gate, translates known failures to safe workflow errors and serializes CareerReport dataclasses.
+- MarketSkill now includes category (technical, soft, mixed, unknown). Missing legacy categories default to unknown. MarketResearchResult accepts 0.1 and 0.2. New aggregation emits 0.2 and aggregates observed categories once per posting while preserving posting IDs and denominator.
+- run_career_workflow_async extracts using asyncio.to_thread, gathers async profiler and market calls concurrently on the caller event loop, then runs the shared LangGraph off-loop with injected validated outputs. The repaired graph performs its existing synchronized join. The synchronous public entry point is unchanged. Member 3's standalone scorer defaults and formula are unchanged; async integration uses the existing scoring config with minimum 10 and removes nontechnical market skills before matching.
+- Added 30 adapter tests covering technical profile preservation, strict legacy unknown handling, empty market, role mismatch, immutable bytes conversion, safe error translation, active-loop invocation, cancellation, integrated score eligibility for sample sizes 0/4/9/10/15, market-category exclusions, full report serialization and actual graph execution with synthetic providers.
+- The async smoke test covers both provider completion orders and confirms extraction/preprocessing once per invocation, one provider call per branch, graph join before Gap Analysis, and one Gap Analysis and Mentor execution. Sample-size integration tests verify 0, 4, 9 yield null and 10, 15 produce scores when eligible demand exists. Soft, mixed and unknown market requirements remain in the report and do not contribute scoring weight. The production response schema/API is still pending. The complete async entry point is tested only with mocked provider functions; no live provider requests were made. Synthetic integration tests cover sample sizes 0, 4, 9, 10 and 15. Cancellation propagates to async providers; an already-running synchronous worker thread cannot be forcibly stopped.
+
 ## Shared blockers
 
 Shared agent schemas, LLM and job provider need team approval. Member 2 and Member 3 implementation status remains pending confirmation.
@@ -168,3 +178,5 @@ Next phase:
 Local commit hash (if committed):
 ```
 Do not mark a test passed if not run. Update repo docs and replace outdated project-source copies with the agreed latest version; chats do not automatically sync local code.
+
+Final Phase 6I-C3 verification from backend used the candidate Python 3.13.7 environment and isolated local MongoDB. Command: python -B -m pytest -q tests -rs --tb=short -p no:cacheprovider. Result: 368 passed, 1 skipped, 4 warnings in 18.87s. The optional real Sentence Transformers evaluation remains skipped. pip check reported no broken requirements. Canonical imports passed. Frontend npm.cmd run build passed with 1,632 modules. git diff --check passed.

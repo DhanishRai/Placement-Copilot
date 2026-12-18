@@ -19,7 +19,8 @@ JobPosting {
   company: str?, location: str?, posted_at: str?, description: str
 }
 MarketSkill {
-  name: str, posting_count: int, demand_frequency: float,
+  name: str, category: "technical" | "soft" | "mixed" | "unknown",
+  posting_count: int, demand_frequency: float,
   evidence_posting_ids: str[]
 }
 MarketResearchResult {
@@ -48,6 +49,14 @@ CareerReport {
   gap_report: SkillGapReport, roadmap: LearningRoadmap, generated_at: str
 }
 ```
+
+## Implemented integration contract (Phase 6I-C3)
+
+MarketResearchResult schema versions 0.1 and 0.2 are accepted. Legacy MarketSkill entries without category deserialize as unknown. New aggregation emits 0.2 and derives technical/soft/mixed from validated PostingAnalysis categories without changing posting identity or denominator.
+
+The initial integrated readiness score is "Resume-based technical skill coverage against eligible job-market requirements." Technical profile skills alone enter matching, with their evidence and explicit/inferred origins. Soft skills remain in the validated source profile. Technical market skills alone enter gap analysis. Soft, mixed and unknown skills remain in full market evidence and are excluded from technical scoring. Minimum sample size is 10 analyzed postings at the integration boundary. This is a project policy, not a statistical guarantee. Below the threshold, readiness_score is null. Sample size counts analyzed postings, not skill records. Empty results and provider failures remain distinct.
+
+The canonical run_career_workflow_async boundary runs resume extraction in a worker thread, awaits profiler and market providers concurrently on the caller's event loop, then invokes the shared repaired LangGraph with validated dependency results in a worker thread. This is an integration adapter, not a production API response contract.
 
 ## Semantic constraints
 - Market sample_size equals count of deduplicated, relevant analyzed postings. For each skill, demand_frequency = posting_count / sample_size (0–1); count each skill once per posting. Do not divide by zero; return empty skills and warning for zero samples. Evidence IDs must refer to actual postings in the result. Required vs preferred distinction may be added after agreement if supported by evidence.
