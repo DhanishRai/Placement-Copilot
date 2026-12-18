@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, FileUp } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Compass, FileUp, Sparkles, Target } from 'lucide-react'
 import { analysisService } from '../../services/analysis'
 import { ReadinessRing } from './CareerResults'
 import './overview.css'
@@ -100,7 +100,14 @@ function CurrentReport({ report, base }) {
     <section className="ov-score-panel px-grid">
       <ReadinessRing value={report.readiness_score} />
       <div className="ov-score-copy">
-        <p className="ov-eyebrow">Your target role</p>
+        <p className="ov-eyebrow">
+          <svg className="ov-px-accent" viewBox="0 0 36 12" aria-hidden="true" shapeRendering="crispEdges">
+            <rect x="0" y="0" width="12" height="12" fill="#0101FF" />
+            <rect x="12" y="6" width="6" height="6" fill="#E7EB1B" />
+            <rect x="24" y="0" width="12" height="12" fill="#E7EB1B" />
+          </svg>
+          Your target role
+        </p>
         <h2>{report.target_role || 'Career analysis'}</h2>
         <p>We reviewed {market.sample_size ?? 0} job postings for this snapshot. It may not represent the full market.</p>
       </div>
@@ -115,14 +122,14 @@ function CurrentReport({ report, base }) {
     <div className="ov-split-grid">
       <div className="ov-stack">
         <section className="ov-card ov-mentor-summary">
-          <h2>Where you stand</h2>
+          <h2 className="ov-card-title"><Compass size={18} aria-hidden="true" /> Where you stand</h2>
           <p>{mentorSummary}{focusSummary}</p>
           <p className="ov-disclaimer">Your score reflects technical skills shown in your resume compared with eligible requirements in this sample. It does not measure your full ability or predict hiring.</p>
         </section>
 
         <section className="ov-card">
           <div className="ov-section-head">
-            <h2>Next learning priorities</h2>
+            <h2 className="ov-card-title"><Target size={18} aria-hidden="true" /> Next learning priorities</h2>
             <Link to={base + '/skill-gaps'}>View skill gaps</Link>
           </div>
           {priorities.length ? <>
@@ -148,7 +155,7 @@ function CurrentReport({ report, base }) {
         </section>
 
         {plan && <section className="ov-journey-summary">
-          <div className="ov-section-head"><h2>Your learning journey</h2><span>{completedModules} / {modules.length} modules · {completedWeeks} / {plan.weeks.length} weeks</span></div>
+          <div className="ov-section-head"><h2 className="ov-card-title"><BookOpen size={18} aria-hidden="true" /> Your learning journey</h2><span>{completedModules} / {modules.length} modules · {completedWeeks} / {plan.weeks.length} weeks</span></div>
           <div className="ov-journey-stats">
             <div><strong>{progressPercent}%</strong><span>Learning tasks done</span></div>
             <div><strong>{averageScore == null ? '—' : `${averageScore}%`}</strong><span>Average quiz score</span></div>

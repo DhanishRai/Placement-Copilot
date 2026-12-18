@@ -7,7 +7,7 @@
   border: var(--border-thin);
   box-shadow: 4px 4px 0 var(--action);
 }
-.ra-form label { display: grid; gap: .45rem; font-weight: 650; font-size: .88rem; }
+.ra-form label { display: grid; gap: .45rem; font-weight: 650; font-size: .96rem; }
 .ra-form input:not([type=file]):not([type=checkbox]) {
   width: 100%;
   padding: .78rem .85rem;
@@ -21,7 +21,7 @@
 .ra-drop { position: relative; display: grid; justify-items: center; gap: .45rem; padding: 2rem; border: 1.5px dashed var(--text); background: var(--surface); text-align: center; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
 .ra-drop:hover, .ra-drop--active { border-color: var(--action); background: #f2f4ff; }
 .ra-drop > svg { color: var(--action); }
-.ra-drop span, .ra-demo p { color: var(--muted); font-size: .85rem; }
+.ra-drop span, .ra-demo p { color: var(--muted); font-size: .94rem; }
 .ra-drop .ra-browse { margin-top: .25rem; padding: .45rem .85rem; border: var(--border-thin); background: var(--accent); color: var(--text); font-size: .82rem; font-weight: 650; }
 .ra-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .ra-selected { display: flex; align-items: center; gap: .5rem; margin: 0; overflow-wrap: anywhere; font-size: .88rem; font-weight: 600; }

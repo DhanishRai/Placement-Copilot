@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
-import { CircleHelp, ExternalLink } from 'lucide-react'
+import { ChartColumn, CircleHelp, ExternalLink, Route, Sparkles, Target } from 'lucide-react'
 import './career-results.css'
 
 const meta = {
@@ -179,7 +179,7 @@ function Market({ market, synthetic, warnings }) {
         })}</ul>
       </details>
     </div>
-  return <section className="cr-section"><h2>Market Insights</h2><p>{finding}</p>
+  return <section className="cr-section"><h2 className="cr-title-icon"><ChartColumn size={20} aria-hidden="true" /> Market Insights</h2><p>{finding}</p>
     <div className="cr-market-meta"><span><strong>{market.sample_size ?? 0}</strong> job postings reviewed</span><span>{market.data_mode === 'synthetic' ? 'Fictional demonstration' : market.data_mode === 'cached' ? 'Saved market snapshot' : market.data_mode === 'live' ? 'Live postings' : 'Market data'}{market.retrieved_at ? ` · Retrieved ${new Date(market.retrieved_at).toLocaleDateString()}` : ''}</span></div>
     <p>{synthetic ? 'These postings are fictional and are shown for demonstration only.' : 'Demand reflects only the postings reviewed here, not the entire job market.'}</p>
     <h3 className="cr-subhead">Skills mentioned most often in this sample</h3><div className="cr-demand" aria-label="Ranked skill demand">{topSkills.map(skillRow)}</div>
@@ -210,7 +210,7 @@ function Gaps({ report, gaps, market }) {
     : 'You have a useful foundation, and the skills above point to practical areas for growth. Work through your roadmap in order and add project examples as you go.'
   const detailed = [...(gaps.matched_skills || []), ...(gaps.partial_skills || []), ...(gaps.missing_skills || [])]
   return <div className="cr-assessment">
-    <section className="cr-assessment-head"><div><p className="cr-eyebrow">Career assessment · {report.target_role || 'Target role'}</p><h2>Skill Gaps</h2><p>Resume-based technical skill coverage. This score is not a placement probability.</p></div><ReadinessRing value={report.readiness_score} /></section>
+    <section className="cr-assessment-head"><div><p className="cr-eyebrow">Career assessment · {report.target_role || 'Target role'}</p><h2 className="cr-title-icon"><Target size={20} aria-hidden="true" /> Skill Gaps</h2><p>Resume-based technical skill coverage. This score is not a placement probability.</p></div><ReadinessRing value={report.readiness_score} /></section>
     <section className="cr-assessment-section"><h3>Where you stand</h3><p>{paragraph}</p><div className="cr-counts"><span>{gaps.matched_skills?.length || 0} strengths with resume evidence</span><span>{gaps.partial_skills?.length || 0} related matches</span><span>{missing.length} skills not found in the resume</span><span>{market.sample_size ?? 0} postings reviewed</span></div></section>
     <section className="cr-assessment-section"><h3>Your biggest skill gaps</h3>
       {missing.length > 0 && <p>These skills were not mentioned in your resume. That does not tell us whether you know them. The bars show how often each appeared in this analyzed sample.</p>}
@@ -376,8 +376,15 @@ function Roadmap({ roadmap, plan, analysisId, progress = [], onSaveProgress, get
     return <section className="cr-section cr-learning-plan" id="roadmap">
       <header className="cr-learning-hero px-grid">
         <div>
-          <p className="cr-eyebrow">8-Week Structured Plan · {roadmap.available_hours_per_week == null ? 'Self-paced' : `${roadmap.available_hours_per_week} hrs / week`}</p>
-          <h2>Your learning roadmap</h2>
+          <p className="cr-eyebrow">
+            <svg className="cr-px-accent" viewBox="0 0 36 12" aria-hidden="true" shapeRendering="crispEdges">
+              <rect x="0" y="0" width="12" height="12" fill="#0101FF" />
+              <rect x="12" y="6" width="6" height="6" fill="#E7EB1B" />
+              <rect x="24" y="0" width="12" height="12" fill="#E7EB1B" />
+            </svg>
+            8-Week Structured Plan · {roadmap.available_hours_per_week == null ? 'Self-paced' : `${roadmap.available_hours_per_week} hrs / week`}
+          </p>
+          <h2 className="cr-title-icon"><Route size={20} aria-hidden="true" /> Your learning roadmap</h2>
           <p>This plan follows the priorities in your report. Mark each activity when you finish it; your learning progress is separate from your resume skill coverage.</p>
         </div>
         <div className="cr-learning-overall">
@@ -433,7 +440,7 @@ function Roadmap({ roadmap, plan, analysisId, progress = [], onSaveProgress, get
               <button type="button" className="cr-module-access" disabled={!analysisId || !onSaveProgress} onClick={() => onSaveProgress(analysisId, { plan_version: plan.plan_version, completed_tasks: planTaskStates(plan, [...done].map(task_key => ({ task_key, completed: true }))), last_accessed_module: module.id })}>Continue this module</button>
             </article>
           })}</div>
-          {(roadmap.weeks?.find(item => item.week_number === week.week_number)?.measurable_milestones || []).length > 0 && <div className="cr-learning-goal"><h4>Your learning goal</h4><ul>{roadmap.weeks.find(item => item.week_number === week.week_number).measurable_milestones.map((item, index) => <li key={`${week.week_number}-goal-${index}`}>{friendlyRoadmapText(item)}</li>)}</ul></div>}
+          {(roadmap.weeks?.find(item => item.week_number === week.week_number)?.measurable_milestones || []).length > 0 && <div className="cr-learning-goal"><h4 className="cr-title-icon"><Sparkles size={16} aria-hidden="true" /> Your learning goal</h4><ul>{roadmap.weeks.find(item => item.week_number === week.week_number).measurable_milestones.map((item, index) => <li key={`${week.week_number}-goal-${index}`}>{friendlyRoadmapText(item)}</li>)}</ul></div>}
           <WeeklyAssessment analysisId={analysisId} weekNumber={week.week_number} modules={week.modules} getAssessment={getAssessment} getAttempt={getAttempt} submitAssessment={submitAssessment} />
         </article>
       })}
