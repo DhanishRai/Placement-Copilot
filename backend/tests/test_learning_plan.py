@@ -27,7 +27,7 @@ def test_plan_personalizes_modules_from_mentor_gaps_prerequisites_and_existing_s
     first, second = plan.weeks
     assert len(first.modules) == len(second.modules) == 2
     assert first.modules[0].title == "SQL"
-    assert "resume-listed SQL" in first.modules[0].objective
+    assert "You listed SQL on your resume" in first.modules[0].objective
     assert "Relational table basics" in first.modules[0].objective
     assert "Power BI" in second.modules[0].title
     assert first.modules[0].estimated_hours == 2
@@ -46,6 +46,20 @@ def test_plan_personalizes_modules_from_mentor_gaps_prerequisites_and_existing_s
         assert all(resource["url"].startswith("https://www.youtube.com/results?search_query=")
                    for module in week.modules for resource in module.resources)
         assert all("youtube.com/watch" not in resource["url"] for module in week.modules for resource in module.resources)
+        assert all(module.id.startswith(f"w{week.week_number}-m") for module in week.modules)
+        assert all(question.id == f"w{week.week_number}-q{index + 1}"
+                   for index, question in enumerate(week.assessment))
+        assert all(0 <= question.answer_index < 4 for question in week.assessment)
+
+
+def test_learning_plan_uses_clear_student_facing_instructions_and_specific_exercises():
+    plan = build_learning_plan(_report())
+    sql = plan["weeks"][0]["modules"][0]
+    assert sql["practical_exercise"] == "Join two tables and summarize results."
+    assert sql["concepts"][0]["title"] == "Filter rows with WHERE"
+    assert "Which SQL clause filters rows" in sql["concepts"][0]["assessment_prompt"]
+    assert "WHERE keeps rows" in sql["concepts"][0]["assessment_explanation"]
+    assert "Find SQL tutorials" in sql["resources"][0]["label"]
 
 
 def test_unknown_topic_uses_mentor_content_without_inventing_verified_videos_or_skills():

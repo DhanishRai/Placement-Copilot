@@ -74,9 +74,9 @@ def _safe_text(value, fallback: str) -> str:
 
 
 _CHOICE_DISTRACTORS = [
-    "Use an unrelated operation and assume it answers the same question.",
-    "Skip checking the input and accept the first output without review.",
-    "Change multiple steps at once, so the reason for the result is unclear.",
+    "Start before checking what information the task needs.",
+    "Accept the first result without checking whether it answers the question.",
+    "Change several steps at once, then guess which change affected the result.",
 ]
 
 _TOPIC_FACTS = {
@@ -139,7 +139,7 @@ def _assessment_fields(skill: str, concept_key: str, title: str, guidance: str):
         answer = explanation
         distractors = [row[3] for index, row in enumerate(rows) if index != int(concept_key) - 1][:3]
     else:
-        prompt = f"For the planned {skill} task, which practice best matches “{title}”?"
+        prompt = f"When you work with {skill}, what is a good way to {title.casefold()}?"
         key = concept_key.casefold()
         if key in {"foundation", "plan"}:
             answer = "Identify the task, its inputs, and the expected output before practicing."
@@ -151,7 +151,8 @@ def _assessment_fields(skill: str, concept_key: str, title: str, guidance: str):
             answer = "Repeat the workflow on a role-relevant example and explain the result."
         distractors = _CHOICE_DISTRACTORS
     return {"assessment_prompt": prompt, "assessment_options": [answer, *distractors],
-            "assessment_answer": 0, "assessment_explanation": guidance}
+            "assessment_answer": 0,
+            "assessment_explanation": f"This is a useful approach because it connects your steps to the goal: {guidance}"}
 
 
 def _concepts(skill: str, objective: str, exercise: str, milestone: str, applied: bool = False):
@@ -165,21 +166,21 @@ def _concepts(skill: str, objective: str, exercise: str, milestone: str, applied
     # For skills without a curated question bank, use the student's actual
     # Mentor objective/exercise/milestone and assess the stated practice.
     rows = [
-        ("foundation", f"Purpose and inputs of {skill}",
-         f"Use this week's objective to identify the task, information it uses, and expected result: {objective}"),
-        ("workflow", f"Applying {skill} to a role task",
-         f"Work through the Mentor exercise in order, identifying its preparation, main action, and output: {exercise}"),
-        ("verification", f"Checking {skill} results against the milestone",
-         f"Compare a representative result with the week's stated milestone: {milestone}"),
-        ("transfer", f"Explaining a {skill} workflow",
-         f"Repeat the process on a small role-relevant example and explain the input, action, and result for: {exercise}"),
+        ("foundation", f"Start with the goal for {skill}",
+         f"Before you begin, identify the question, the information you need, and what a useful result should look like. Your goal: {objective}"),
+        ("workflow", f"Practice {skill} step by step",
+         f"Follow the steps in this exercise, then check the result: {exercise}"),
+        ("verification", f"Check your {skill} result",
+         f"Compare your result with this week's goal and note anything that needs another look: {milestone}"),
+        ("transfer", f"Use {skill} on another example",
+         f"Try the exercise with a second, role-relevant example. Explain the input, your steps, and what the result tells you: {exercise}"),
     ]
     if applied:
         rows = [
-            ("plan", f"Plan the {skill} exercise", f"Write down the question, required inputs, and acceptance condition for: {exercise}"),
-            ("build", f"Build the {skill} workflow", f"Complete the actual roadmap exercise step by step: {exercise}"),
-            ("review", f"Review the {skill} output", f"Check a representative output against this milestone: {milestone}"),
-            ("communicate", f"Explain the {skill} result", f"Document what the result supports and its limits for this objective: {objective}"),
+            ("plan", f"Plan your {skill} exercise", f"Write down the question, inputs, and result you expect before starting: {exercise}"),
+            ("build", f"Complete the {skill} exercise", f"Work through the exercise one step at a time: {exercise}"),
+            ("review", f"Check your {skill} result", f"Compare your result with the goal for this week: {milestone}"),
+            ("communicate", f"Explain what you learned about {skill}", f"Write a few sentences about what the result shows and what it cannot show: {objective}"),
         ]
     return [{"id": key, "title": title, "guidance": guidance,
              **_assessment_fields(skill, key, title, guidance)} for key, title, guidance in rows]
@@ -251,7 +252,7 @@ def build_learning_plan(report: dict) -> dict:
             topic = focus_skills[0]
             base_exercise = module_specs[0][3]
             milestone = module_specs[0][4]
-            applied_exercise = _safe_text(f"Apply the same {topic} workflow to a second role-relevant example: {base_exercise}", base_exercise)
+            applied_exercise = _safe_text(f"Try {topic} on a second example related to your target role. Use the same steps, then compare the results. Start from this exercise: {base_exercise}", base_exercise)
             module_specs.append((f"{topic} applied practice", topic,
                                  f"Apply {topic} in the weekly milestone: {milestone}",
                                  applied_exercise, milestone, True))
@@ -266,7 +267,7 @@ def build_learning_plan(report: dict) -> dict:
             else:
                 prereq_note = ""
             if existing:
-                base_objective = f"Build on the resume-listed {topic} experience with role-specific practice."
+                base_objective = f"You listed {topic} on your resume. Build on that experience by applying it to a task for {role}."
             else:
                 base_objective = _safe_text(module_objective, objective)
             module_id = f"w{week_number}-m{module_index}"
@@ -279,7 +280,7 @@ def build_learning_plan(report: dict) -> dict:
                 "title": _safe_text(module_title, f"{role} learning module"),
                 "objective": _safe_text(base_objective + prereq_note, objective),
                 "concepts": concepts,
-                "resources": [{"kind": "youtube_search", "label": "YouTube search · prioritize official and educational channels",
+                "resources": [{"kind": "youtube_search", "label": f"Find {topic} tutorials on YouTube · look for official or educational channels",
                                "url": f"https://www.youtube.com/results?search_query={query}"}],
                 "practical_exercise": exercise,
                 "estimated_hours": round(float(module_hours) / len(module_specs), 2)

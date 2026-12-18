@@ -281,7 +281,7 @@ _PRACTICAL_SKILL_TASKS = {
 def _practical_task(skill_name: str) -> str:
     return _PRACTICAL_SKILL_TASKS.get(
         canonical_skill_key(skill_name),
-        f"Build a small {skill_name} exercise using official documentation and verify three observable outcomes.",
+        f"Use official documentation to complete one small {skill_name} task. Check the result and write down what it tells you.",
     )
 
 
@@ -355,31 +355,30 @@ def _build_deterministic_roadmap(
             for m in matched_skills
             if m.get("normalized_market_skill") or m.get("market_skill")
         ]
-        focus_pool = matched_names if matched_names else [f"{target_role} core fundamentals"]
+        focus_pool = matched_names if matched_names else [target_role]
 
         for week_num in range(1, TOTAL_ROADMAP_WEEKS + 1):
             skill_focus = focus_pool[(week_num - 1) % len(focus_pool)]
             est_hours = _allocate_week_hours(hours, is_active_gap_week=False)
             if week_num <= 4:
                 objective = (
-                    f"Consolidate applied {skill_focus} workflows relevant to {target_role}."
+                    f"Practice using {skill_focus} in a task for {target_role}."
                 )
                 exercise = (
-                    f"Practical mini-project: build a small, documented {skill_focus} task "
-                    f"mirroring {target_role} responsibilities using official documentation."
+                    _practical_task(skill_focus)
                 )
                 milestone = (
-                    f"Complete and self-review one reproducible {skill_focus} exercise with clear README notes."
+                    f"Finish your {skill_focus} exercise, check that its output answers the task, and note one thing you learned."
                 )
             elif week_num <= 7:
                 objective = (
-                    f"Integrate {skill_focus} into an end-to-end {target_role} portfolio project."
+                    f"Use {skill_focus} in a small project related to {target_role}."
                 )
                 exercise = (
-                    f"Project milestone: implement and test a {target_role} module showcasing {skill_focus}."
+                    f"Add a {skill_focus} task to a small {target_role} project. Show the input, your steps, and the result."
                 )
                 milestone = (
-                    f"Pass self-written verification checks for the Week {week_num} {skill_focus} project module."
+                    f"Show that your {skill_focus} task works on a realistic example and explain its result."
                 )
             else:
                 objective = (
@@ -473,7 +472,7 @@ def _build_deterministic_roadmap(
 
                 exercises.append(_practical_task(s_name))
                 milestones.append(
-                    f"Milestone: produce a working {s_name} script or artifact with at least 3 verified test cases."
+                    f"Complete the {s_name} exercise, check its output against the task, and explain what you found."
                 )
 
             est_hours = _allocate_week_hours(
@@ -488,13 +487,13 @@ def _build_deterministic_roadmap(
             )
             skills_this_week = [review_target]
             objectives = [
-                f"Reinforce {review_target} through applied {target_role} practice."
+                f"Build confidence with {review_target} by using it in a {target_role} task."
             ]
             exercises = [
-                f"Mini-project: combine {review_target} with prior matched skills in a small {target_role} task."
+                f"Use {review_target} with one skill you already know to complete a small {target_role} example."
             ]
             milestones = [
-                f"Complete a documented {review_target} mini-project with reproducible output."
+                f"Finish the example and write a short note explaining your steps and result."
             ]
             est_hours = _allocate_week_hours(hours, is_active_gap_week=False)
 
@@ -517,14 +516,14 @@ def _build_deterministic_roadmap(
         RoadmapWeek(
             week_number=7,
             learning_objectives=[
-                f"Integrate {skills_str} into an end-to-end {target_role} practical project."
+                f"Bring {skills_str} together in one practical {target_role} project."
             ],
             skills_to_learn=list(capstone_skills),
             practical_exercises=[
-                f"Capstone project (Part 1): design and implement a {target_role} project combining {skills_str}."
+                f"Plan and build the first part of a {target_role} project using {skills_str}. Start with a clear question and the data or inputs you need."
             ],
             measurable_milestones=[
-                f"Complete core implementation of the {target_role} capstone project with automated checks."
+                f"Show a working first version and check that its output answers your project question."
             ],
             estimated_hours=_allocate_week_hours(hours, is_active_gap_week=True, priority="high"),
         )
@@ -533,14 +532,14 @@ def _build_deterministic_roadmap(
         RoadmapWeek(
             week_number=8,
             learning_objectives=[
-                f"Validate, document, and present the {target_role} capstone project."
+                f"Check your {target_role} project, explain your choices, and prepare to share it."
             ],
             skills_to_learn=list(capstone_skills),
             practical_exercises=[
-                f"Capstone project (Part 2): write unit tests, README documentation, and a technical walkthrough for {skills_str}."
+                f"Finish the project by checking important cases, writing a clear README, and preparing a short walkthrough of {skills_str}."
             ],
             measurable_milestones=[
-                f"Deliver a tested, documented {target_role} capstone project demonstrating {skills_str}."
+                f"Your project runs on the examples you chose, its key steps are documented, and you can explain what you learned about {skills_str}."
             ],
             estimated_hours=_allocate_week_hours(hours, is_active_gap_week=False),
         )
@@ -579,6 +578,9 @@ def _build_gemini_prompts(
         "skills_to_learn (list[str]), practical_exercises (list[str]), measurable_milestones (list[str]), "
         "estimated_hours (float).\n"
         "- Respect available_hours_per_week (never exceed it; if null, set estimated_hours to 0.0).\n"
+        "- Write directly to the student in plain, natural English. Keep sentences short and encouraging.\n"
+        "- Give practical tasks an achievable scope, clear steps, and an observable result. Avoid vague phrases such as 'showcase core fundamentals'.\n"
+        "- Keep skill names accurate; explain unfamiliar terms briefly when needed.\n"
         "- Do NOT include any URLs (http://, https://, www.).\n"
         "- Do NOT make placement guarantees, salary claims, or hiring probability claims."
     )

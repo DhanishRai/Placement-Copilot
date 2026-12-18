@@ -81,7 +81,7 @@ export default function ResumeAnalysis({ base, result, onResult, onHistory }) {
   }
 
   return <div className="ra-page">
-    <header className="ds-page-head"><h1>Analyze your resume</h1><p>Compare your experience with a target career role.</p></header>
+    <header className="ds-page-head"><h1>Review your resume</h1><p>Choose a career role to see how the experience on your resume compares with a sample of relevant job postings.</p></header>
     <section className="ra-demo"><h2>Try a sample analysis</h2><p>Uses a fictional candidate and synthetic job postings. Your selected resume is not used.</p><button type="button" disabled={busy} onClick={() => submit('demo')}>Try a sample analysis</button></section>
     <form className="ra-form" onSubmit={event => { event.preventDefault(); submit('live') }}>
       <label
@@ -115,11 +115,11 @@ export default function ResumeAnalysis({ base, result, onResult, onHistory }) {
       <label>Target career role <input required maxLength={120} value={role} onChange={event => setRole(event.target.value)} placeholder="e.g. Data Analyst" /></label>
       <div className="ra-pair"><label>Location (optional)<input maxLength={120} value={location} onChange={event => setLocation(event.target.value)} placeholder="e.g. India" /></label><label>Study hours per week (optional)<input type="number" min="1" max="80" value={hours} onChange={event => setHours(event.target.value)} /></label></div>
       {location.trim() && location.trim().toLowerCase() !== 'india' && <p className="ra-location-choice">City searches may return fewer than ten analyzed postings. <button type="button" onClick={() => setLocation('India')}>Search across India instead</button> (changes your requested location).</p>}
-      <label className="ra-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> I consent to external processing of my resume and authorized job-market text for this analysis.</label>
+      <label className="ra-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> I agree to have my resume and authorized job-posting text reviewed by external providers for this analysis.</label>
       <button className="ra-primary" disabled={busy} type="submit">{busy ? 'Analyzing…' : result?.analysis_id ? 'Analyze upgraded resume' : 'Analyze resume'}</button>
     </form>
     {error && <p role="alert" className="ra-error">{error}</p>}
-    {result && <section className="ra-result" role="status"><h2>Analysis ready</h2><p>{result.execution_mode === 'synthetic_demo' ? 'Synthetic demonstration · fictional candidate and market evidence' : 'Live analysis'}</p><p>Target role: {result.report?.target_role || 'Unavailable'}</p><p>Readiness score: {result.report?.readiness_score == null ? 'Not available for this sample' : `${result.report.readiness_score}%`}</p><p>Market sample: {result.report?.market_research?.sample_size ?? 'Unavailable'} postings</p></section>}
+    {result && <section className="ra-result" role="status"><h2>Your report is ready</h2><p>{result.execution_mode === 'synthetic_demo' ? 'Fictional demonstration · this is not an analysis of your resume' : 'Resume and job-posting review'}</p><p>Target role: {result.report?.target_role || 'Unavailable'}</p><p>Resume skill coverage: {result.report?.readiness_score == null ? 'Not available for this sample' : `${result.report.readiness_score}%`}</p><p>Job postings reviewed: {result.report?.market_research?.sample_size ?? 'Unavailable'}</p></section>}
     {result?.report?.student_profile && <Profile profile={result.report.student_profile.source_profile || result.report.student_profile} />}
   </div>
 }
