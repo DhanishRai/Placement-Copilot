@@ -1,4 +1,18 @@
-This project is a placement copilot with multi agents that extracts the user's current status and skill and then checks the market needs and then compares it. And then it provides a complete roadmap for the user to develop or match hte industry level skillset.
+# Career Co-Pilot
+
+Career Co-Pilot is a React/Vite and FastAPI application for resume-based career preparation. It extracts resume evidence, compares technical skills with analyzed job postings, highlights skill gaps, and provides a prerequisite-ordered learning journey. The readiness score is a measure of resume-based skill coverage, not verified proficiency or placement probability.
+
+The canonical code is in `frontend/` and `backend/`; shared architecture, contracts, contributor handoffs, and current verification status are in `docs/`. Offline fixtures are explicitly synthetic. Live Gemini/JSearch analysis is operator-gated and may fail strict provider evidence validation.
+
+## Features
+
+- Account signup/login and authenticated dashboard routes.
+- PDF/DOCX resume analysis and a separately labelled sample-analysis path.
+- Saved analysis history, market evidence, skill gaps, and a personalized roadmap.
+- Persistent learning tasks and weekly assessments for authenticated users.
+- Synthetic offline tests and demos that do not call external providers.
+
+
 
 ## Local development
 
@@ -15,6 +29,18 @@ python -m venv .venv
 ```
 
 The public liveness check is `GET /api/health`. It reports the API process status only. OpenAPI is available at `/openapi.json`, with interactive documentation at `/docs` and `/redoc`. The startup command disables raw access logs. The application logs response status codes.
+
+### Offline contributor demos
+
+From `backend/`, the following canonical demo commands use synthetic fixtures by default and do not call external providers:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.member2_demos.demo_profiler
+.\.venv\Scripts\python.exe -m scripts.member2_demos.demo_job_market
+.\.venv\Scripts\python.exe -m scripts.member2_demos.demo_market_research
+```
+
+Live options, where present, are explicit and may use provider quota. Review each script's help and the applicable data-processing gate before using them.
 
 ### Frontend
 

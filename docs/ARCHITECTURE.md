@@ -14,52 +14,28 @@ Member 2 extracts raw skill labels and evidence. Member 3 authored the normaliza
 React frontend -> FastAPI (authenticate, authorize, validate upload/target role) -> resume extraction -> Profiler Agent + Market Research Agent -> Gap Analysis Agent -> Mentor Agent -> validated career report -> FastAPI persistence/response -> dashboard.
 Market collection may run independently of profiling if target role/location are already known. In Member 3's LangGraph implementation, successful extraction starts profiling and market research concurrently. Gap Analysis waits for both outputs. Missing/failed upstream data must not become a fabricated successful result. Member 1 owns user-specific storage and access control. Agents do not need separate HTTP servers.
 
-## Proposed folder structure (not a verified repository tree)
+## Verified repository structure (2026-12-19)
+
+The canonical runtime and test trees are:
+
 ```text
-Career-CoPilot/
-  frontend/                         # M1; retain actual existing layout
-    src/
-  backend/
-    app/
-      main.py                       # M1
-      auth/                         # M1
-      database/                     # M1
-      api/                          # M1
-      resume/                       # M2
-        extractor.py
-        preprocessor.py
-      market/                       # M2
-        job_provider.py
-        market_analyzer.py
-      agents/
-        profiler_agent.py           # M2
-        market_agent.py             # M2
-        gap_agent.py                # M3
-        mentor_agent.py             # M3
-      intelligence/                 # M3
-        skill_matcher.py
-        readiness_score.py
-      workflow/                     # M3
-        graph.py
-        state.py
-      schemas/                      # shared; M1 coordinates
-    tests/
-      fixtures/                     # synthetic, shared
-    .env.example                    # placeholders only
-    requirements.txt                # or existing dependency manager
-  docs/
-    PROJECT_CONTEXT.md
-    ARCHITECTURE.md
-    DATA_CONTRACTS.md
-    DEVELOPMENT_STATUS.md
-    GIT_GUIDELINES.md
-  README.md
+backend/
+  app/{agents,api,auth,database,intelligence,learning,market,resume,schemas,workflow}/
+  migrations/                 # retained historical PostgreSQL/Alembic artifacts
+  scripts/                    # diagnostics and offline contributor demos
+  tests/{member2,member3}/     # canonical integrated test suites and synthetic fixtures
+frontend/
+  public/                     # current fonts, illustrations, mascots and doodles
+  scripts/                    # asset generation/preparation tools
+  src/{animations,auth,components,pages,services,styles}/
+docs/                         # shared references and contribution/archive documents
 ```
-Do not move files merely to match this proposal. Audit the repository, record actual paths, and agree changes before implementation.
+
+The root frontend and backend are authoritative. Contributor snapshots were compared module by module; their handoff documents, offline demos, and divergent assets are preserved under `docs/contributions/`. Older copies of already-integrated runtime modules and tests have been removed from the active source tree while Git history retains their original commits. Local virtual environments and `node_modules` are ignored and preserved.
 
 ## Canonical backend after Phase 6I-C2
 
-The root frontend and FastAPI application serve the product. Agent code runs as importable Python modules. Independent source trees remain in `member2/` and `member 3/` for provenance.
+The root frontend and FastAPI application serve the product. Agent code runs as importable Python modules. Contributor handoff documentation and preserved historical assets remain under `docs/contributions/`; executable modules run from the canonical root packages.
 
 | Canonical path under backend | Responsibility |
 |---|---|
@@ -71,7 +47,7 @@ The root frontend and FastAPI application serve the product. Agent code runs as 
 | app/intelligence/ | Member 3 skill aliases, matching and readiness scoring |
 | app/agents/{gap_agent,mentor_agent}.py | Member 3 gap report and roadmap dataclasses and algorithms |
 | app/workflow/ | Member 3 graph, state, report and exceptions. Member 1 maintains the repaired parallel join. |
-| tests/, tests/member2/, tests/member3/ | Foundation tests and separate contributor test packages, each agent suite with its own synthetic fixtures |
+| tests/, tests/member2/, tests/member3/ | Canonical foundation and integrated contributor suites with synthetic fixtures |
 
 ## Phase 6I-C3 integration boundary
 
@@ -109,3 +85,7 @@ The existing FastAPI lifespan will expose repositories backed by the same pooled
 `backend/app/learning/plan.py` creates a validated additive plan from the saved Mentor roadmap and serialized gap/profile data. It makes no provider call. The plan lives beside the report in `career_analyses.learning_plan`; legacy rows are backfilled once with a conditional update. Mentor week and prerequisite ordering are preserved. Each module has concept guidance, an exercise, weekly-budget allocation, and a clearly labelled YouTube search link; the system does not invent specific video metadata. Assessments are generated and persisted with the plan. Read routes strip answer keys and explanations; FastAPI validates complete submissions, calculates results and records immutable attempts.
 
 `learning_progress` stores explicit concept/exercise/module/week completion states under `(user_id, analysis_id, plan_version, task_key)`. Module and week states are derived and persisted from child tasks. `learning_journeys` stores last accessed module and atomic per-week attempt sequence. `learning_assessment_attempts` stores submitted answers and review results. Every query is scoped to the authenticated user and analysis. React retrieves report, plan and progress after sign-in. The approved in-memory token means refresh requires login; saved learning state loads after login.
+
+## Current application surface
+
+The frontend routes are `/`, `/foundation`, `/login`, `/signup`, `/dashboard` and authenticated dashboard subroutes defined by `frontend/src/components/dashboard/workspacePages.js`. The backend exposes health, authentication, analysis, history, learning-plan/progress and weekly assessment endpoints. MongoDB is initialized once in the FastAPI lifespan; the database test suite requires a dedicated isolated test URI. See `docs/DATA_CONTRACTS.md` for request and persistence contracts.

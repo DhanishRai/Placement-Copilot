@@ -4,11 +4,13 @@ Version: 0.1 draft | 2026-12-16 | Review with all three members before adopting.
 ## Objective
 A multi-agent system for personalized career readiness for engineering students and fresh graduates. Analyze PDF/DOCX resumes, collect evidence from relevant job postings, identify skill gaps and generate a personalized learning roadmap. A readiness score measures resume-based skill coverage, not verified proficiency or hiring probability.
 
-## Current status (reported by Member 1)
-- Clario-inspired landing page and login/signup UI completed (redesign phases 1–4).
-- The FastAPI foundation is available. Backend signup, login and current-user APIs use the approved Phase 6C bearer contract. The existing React integration has passed browser authentication checks against local MongoDB. Atlas deployment verification is pending.
-- The protected dashboard shell, authenticated analysis API, MongoDB report persistence, and structured learning journey are implemented. Agent module ownership remains as described in ARCHITECTURE.md.
-- Phase 6I-C2 consolidated the independently tested Member 2 and Member 3 Python modules into the root backend. Phase 6I-C3 added validated adapters and the technical-only scoring boundary (local commit `92155b8`). Phase 6I-C4 completed offline PDF/DOCX-to-CareerReport verification using the actual canonical agents and deterministic provider substitutes. Live Gemini/JSearch connectivity and a production analysis API remain unverified/not implemented.
+## Current implementation status (verified 2026-12-19)
+- The canonical application lives in `frontend/`, `backend/`, and `docs/`. The current branch contains the integrated project; contributor handoff material is preserved under `docs/contributions/` after consolidation.
+- The React/Vite frontend includes the Clario-inspired landing page, signup/login, protected dashboard, resume upload and sample-analysis entry points, analysis results, market insights, skill gaps, learning roadmap, saved assessment history, and progress/quiz interfaces.
+- FastAPI serves health, signup/login/current-user, authenticated analysis/demo, analysis history, saved learning-plan/progress, and weekly assessment endpoints. MongoDB is the persistence layer for accounts, saved analyses, learning progress, and assessment attempts.
+- Resume extraction, profiling, job-market collection/research, skill matching, gap analysis, readiness coverage scoring, roadmap generation, and LangGraph orchestration are integrated in the canonical backend. The readiness score describes resume-based technical skill coverage against eligible analyzed job-market requirements; it is not a placement probability.
+- Deterministic offline integration and the canonical automated suite pass. Live provider configuration remains operator-gated; live analysis reliability and a complete real-resume end-to-end result are not claimed as consistently verified. MongoDB-backed tests require a dedicated `TEST_MONGODB_URI` and were skipped in the current environment.
+- Authentication uses Argon2id and short-lived HS256 bearer tokens held in frontend memory. A browser refresh requires login again. No chatbot API or UI was found in the current canonical source during this repository audit.
 
 ## Technology decisions
 | Layer | Planned technology | Status |
