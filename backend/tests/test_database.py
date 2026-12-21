@@ -9,8 +9,9 @@ from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from app.auth.security import hash_password
-from app.database.session import DatabaseUnavailable, connect
+from app.database.session import DatabaseUnavailable, connect, mongo_failure_category
 from app.main import create_app
+from pymongo.errors import ConfigurationError, OperationFailure, ServerSelectionTimeoutError
 
 
 def test_repository(connection):
@@ -63,5 +64,16 @@ def test_unavailable_backend(monkeypatch):
 
 def test_missing_configuration(monkeypatch):
     monkeypatch.delenv("MONGODB_URI", raising=False)
-    with pytest.raises(DatabaseUnavailable):
+    with pytest.raises(DatabaseUnavailable) as failure:
         connect()
+    assert failure.value.category == "missing_configuration"
+
+
+@pytest.mark.parametrize(("failure", "category"), [
+    (ConfigurationError("The DNS query failed during SRV lookup"), "dns_resolution"),
+    (ServerSelectionTimeoutError("server selection timed out"), "network_unreachable"),
+    (OperationFailure("authentication failed", 18), "authentication_or_authorization"),
+    (ValueError("invalid URI"), "invalid_connection_configuration"),
+])
+def test_mongodb_failures_get_safe_actionable_categories(failure, category):
+    assert mongo_failure_category(failure) == category
